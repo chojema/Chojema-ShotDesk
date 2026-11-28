@@ -10,6 +10,13 @@ public enum ExportImageFormat
     WebP
 }
 
+public enum FloatingWidgetShape
+{
+    Horizontal,
+    Vertical,
+    Square
+}
+
 public sealed class AppSettings
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -29,6 +36,7 @@ public sealed class AppSettings
     public bool CaptureWindowIncludeShadow { get; set; } = false;
     public int CaptureDelaySeconds { get; set; } = 0;
     public bool EnableFloatingWidget { get; set; } = false;
+    public FloatingWidgetShape WidgetShape { get; set; } = FloatingWidgetShape.Horizontal;
     public bool FloatingWidgetTopmost { get; set; } = false;
     public bool AutoHideFloatingWidgetInFullscreen { get; set; } = true;
     public int? FloatingWidgetX { get; set; }

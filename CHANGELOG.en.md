@@ -2,6 +2,13 @@
 
 [한국어](CHANGELOG.md)
 
+## [0.1.4] - 2026-11-28
+
+### Changed
+- Improved floating widget capture delay selector into a dropdown menu (0s / 3s / 5s / 10s)
+- Added floating widget shape options (Horizontal / Vertical / Square)
+- Updated Windows installer (`Setup.exe`) to display the default install path and allow changing it before installing
+
 ## [0.1.3] - 2026-11-28
 
 ### Changed

@@ -45,6 +45,10 @@ public sealed class LocalizedStrings
     public string WidgetWindow => IsKorean ? "창" : "Window";
     public string WidgetEditor => IsKorean ? "편집" : "Editor";
     public string WidgetHideToTray => IsKorean ? "트레이로 숨기기" : "Hide to Tray";
+    public string WidgetShapeLabel => IsKorean ? "위젯 모양" : "Widget Shape";
+    public string WidgetShapeHorizontal => IsKorean ? "가로형" : "Horizontal";
+    public string WidgetShapeVertical => IsKorean ? "세로형" : "Vertical";
+    public string WidgetShapeSquare => IsKorean ? "정사각형" : "Square";
 
     public string EditorTitle => IsKorean ? "Chojema ShotDesk 편집기" : "Chojema ShotDesk Editor";
     public string ToolSelect => IsKorean ? "선택" : "Select";
