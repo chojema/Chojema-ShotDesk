@@ -2,6 +2,11 @@
 
 [English](CHANGELOG.en.md)
 
+## [0.1.10] - 2026-11-28
+
+### 변경됨
+- 에디터 별도 배포 패키지를 제거하고, `Chojema ShotDesk` 단일 설치·포터블 패키지 내부에 캡처(`ChojemaShotDesk.exe`)와 에디터(`ChojemaShotDeskEditor.exe`)가 함께 포함되도록 통합
+
 ## [0.1.9] - 2026-11-28
 
 ### 변경됨

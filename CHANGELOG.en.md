@@ -2,6 +2,11 @@
 
 [한국어](CHANGELOG.md)
 
+## [0.1.10] - 2026-11-28
+
+### Changed
+- Removed standalone editor release archive and unified both capture (`ChojemaShotDesk.exe`) and editor (`ChojemaShotDeskEditor.exe`) inside the single `Chojema ShotDesk` Setup and portable packages
+
 ## [0.1.9] - 2026-11-28
 
 ### Changed
