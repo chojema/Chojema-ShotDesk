@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/icon.svg" alt="Chojema ShotDesk" width="112" />
+</p>
+
 # Chojema ShotDesk
 
 [English](README.en.md)
