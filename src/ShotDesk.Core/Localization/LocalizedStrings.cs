@@ -87,6 +87,12 @@ public sealed class LocalizedStrings
     public string ActionBrowse => IsKorean ? "찾아보기..." : "Browse...";
     public string ActionZoomFit => IsKorean ? "창 맞춤" : "Fit";
     public string ActionZoomActual => IsKorean ? "원본 100%" : "100%";
+    public string MenuImage => IsKorean ? "이미지 효과" : "Image";
+    public string MenuMore => IsKorean ? "더 보기" : "More";
+    public string EmptyTitle => IsKorean ? "편집할 이미지가 없습니다" : "No image to edit";
+    public string EmptyHint(string mod) => IsKorean
+        ? $"새 캡처를 하거나, {mod}+O로 열거나, {mod}+V로 붙여넣거나, 파일을 여기에 끌어 놓으세요."
+        : $"Take a new capture, open a file with {mod}+O, paste with {mod}+V, or drop a file here.";
     public string ActionZoomIn => IsKorean ? "확대" : "Zoom In";
     public string ActionZoomOut => IsKorean ? "축소" : "Zoom Out";
     public string TipSelect => IsKorean ? "선택 (Esc: 선택 해제, Delete: 투명 삭제)" : "Select (Esc: clear, Delete: erase to transparent)";

@@ -7,7 +7,7 @@
         MinHeight="460"
         WindowStartupLocation="CenterScreen"
         Background="#0B1220"
-        Icon="avares://ChojemaShotDesk/Assets/shotdesk.png">
+        Icon="/Assets/shotdesk.png">
   <Window.Styles>
     <Style Selector="Button.navBtn">
       <Setter Property="Background" Value="Transparent" />
@@ -58,7 +58,7 @@
       <Border Grid.Column="0" Background="#0F172A" BorderBrush="#1E293B" BorderThickness="0,0,1,0" Padding="14,18">
         <StackPanel Spacing="6">
           <StackPanel Orientation="Horizontal" Spacing="10" Margin="6,0,0,16">
-            <Image Source="avares://ChojemaShotDesk/Assets/shotdesk.png" Width="26" Height="26" />
+            <Image Source="/Assets/shotdesk.png" Width="26" Height="26" />
             <TextBlock Text="ShotDesk" Foreground="#F8FAFC" FontSize="15" FontWeight="Bold" VerticalAlignment="Center" />
           </StackPanel>
           <Button Name="NavGeneral" Classes="navBtn active" Tag="0" Click="OnNavClick" />
@@ -172,7 +172,7 @@
             <TextBlock Name="AboutTitle" Foreground="#F8FAFC" FontSize="18" FontWeight="Bold" />
             <Border Classes="card">
               <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
-                <Image Source="avares://ChojemaShotDesk/Assets/shotdesk.png" Width="64" Height="64" />
+                <Image Source="/Assets/shotdesk.png" Width="64" Height="64" />
                 <StackPanel VerticalAlignment="Center" Spacing="4">
                   <TextBlock Text="Chojema ShotDesk" Foreground="#F8FAFC" FontSize="18" FontWeight="Bold" />
                   <TextBlock Name="VersionText" Foreground="#38BDF8" FontSize="13" FontWeight="SemiBold" />

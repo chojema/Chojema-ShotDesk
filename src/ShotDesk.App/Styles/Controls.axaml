@@ -29,6 +29,90 @@
     <Setter Property="Background" Value="#0369A1" />
   </Style>
 
+  <!-- Fluent controls (check boxes, focus rings, combo selection) follow the app accent, not the OS one. -->
+  <Styles.Resources>
+    <Color x:Key="SystemAccentColor">#0284C7</Color>
+    <Color x:Key="SystemAccentColorDark1">#0369A1</Color>
+    <Color x:Key="SystemAccentColorDark2">#075985</Color>
+    <Color x:Key="SystemAccentColorDark3">#0C4A6E</Color>
+    <Color x:Key="SystemAccentColorLight1">#0EA5E9</Color>
+    <Color x:Key="SystemAccentColorLight2">#38BDF8</Color>
+    <Color x:Key="SystemAccentColorLight3">#7DD3FC</Color>
+  </Styles.Resources>
+
+  <!-- Icon-only buttons: content is a 24x24 stroked Path; label comes from the tooltip. -->
+  <Style Selector="Button.iconBtn">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Width" Value="36" />
+    <Setter Property="Height" Value="34" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.iconBtn.small">
+    <Setter Property="Width" Value="28" />
+    <Setter Property="Height" Value="24" />
+  </Style>
+  <Style Selector="Button.iconBtn.small Path">
+    <Setter Property="RenderTransform" Value="scale(0.75)" />
+  </Style>
+  <Style Selector="Button.iconBtn Path">
+    <Setter Property="Width" Value="24" />
+    <Setter Property="Height" Value="24" />
+    <Setter Property="Stroke" Value="#CBD5E1" />
+    <Setter Property="StrokeThickness" Value="1.8" />
+    <Setter Property="StrokeLineCap" Value="Round" />
+    <Setter Property="StrokeJoin" Value="Round" />
+  </Style>
+  <Style Selector="Button.iconBtn:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="#1E293B" />
+  </Style>
+  <Style Selector="Button.iconBtn:pointerover Path">
+    <Setter Property="Stroke" Value="#F8FAFC" />
+  </Style>
+  <Style Selector="Button.iconBtn.active /template/ ContentPresenter">
+    <Setter Property="Background" Value="#0284C7" />
+  </Style>
+  <Style Selector="Button.iconBtn.active Path">
+    <Setter Property="Stroke" Value="#FFFFFF" />
+  </Style>
+  <Style Selector="Button.iconBtn:disabled Path">
+    <Setter Property="Stroke" Value="#475569" />
+  </Style>
+
+  <!-- Vertical group divider for toolbars. -->
+  <Style Selector="Border.vsep">
+    <Setter Property="Width" Value="1" />
+    <Setter Property="Background" Value="#334155" />
+    <Setter Property="Margin" Value="4,6" />
+  </Style>
+
+  <!-- Colour swatches keep their colour on hover; the active one gets a ring with a dark gap. -->
+  <Style Selector="Button.swatch">
+    <Setter Property="Width" Value="22" />
+    <Setter Property="Height" Value="22" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Margin" Value="3,0" />
+    <Setter Property="CornerRadius" Value="11" />
+    <Setter Property="BorderBrush" Value="#475569" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.swatch:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{TemplateBinding Background}" />
+    <Setter Property="BorderBrush" Value="#94A3B8" />
+  </Style>
+  <Style Selector="Button.swatch:pressed /template/ ContentPresenter">
+    <Setter Property="Background" Value="{TemplateBinding Background}" />
+  </Style>
+  <Style Selector="Button.swatch.active /template/ ContentPresenter">
+    <Setter Property="BorderBrush" Value="#0B1220" />
+    <Setter Property="BorderThickness" Value="2" />
+    <Setter Property="BoxShadow" Value="0 0 0 2 #F8FAFC" />
+  </Style>
+
   <!-- Dialog footer buttons share one minimum width so OK/Cancel line up. -->
   <Style Selector="StackPanel.dialogFooter > Button">
     <Setter Property="MinWidth" Value="80" />

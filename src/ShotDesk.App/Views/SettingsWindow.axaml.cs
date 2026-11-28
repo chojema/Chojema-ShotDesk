@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Reflection;
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Platform.Storage;
@@ -115,10 +116,23 @@ public partial class SettingsWindow : Window
         _openEditorCheck.Content = ko ? "캡처 후 편집기 자동 열기" : "Open editor after capture";
         _startupCheck.Content = ko ? "시스템 로그인 시 자동 시작" : "Launch automatically at login";
         _roundedCheck.Content = ko ? "활성 창 둥근 모서리 투명 처리" : "Mask rounded active window corners";
-        _shadowCheck.Content = ko ? "macOS 활성 창 그림자 포함" : "Include window shadow on macOS";
-        _widgetCheck.Content = ko ? "플로팅 캡처 위젯 표시 (Windows)" : "Show floating capture widget (Windows)";
+        _shadowCheck.Content = ko ? "활성 창 그림자 포함" : "Include window shadow";
+        _widgetCheck.Content = ko ? "플로팅 캡처 위젯 표시" : "Show floating capture widget";
         _widgetTopmostCheck.Content = ko ? "플로팅 위젯을 항상 위에 표시" : "Keep floating widget always on top";
         _fullscreenHideCheck.Content = ko ? "전체 화면 앱 실행 시 위젯 자동 숨김" : "Auto-hide widget in fullscreen apps";
+
+        // Show only the options that apply to this platform.
+        _shadowCheck.IsVisible = OperatingSystem.IsMacOS();
+        if (!OperatingSystem.IsWindows() && _widgetCheck.Parent?.Parent is Control widgetCard)
+            widgetCard.IsVisible = false;
+
+        foreach (var box in new[] { _hkRegionBox, _hkFullBox, _hkWindowBox, _hkOcrBox })
+        {
+            box.IsReadOnly = true;
+            box.Watermark = ko ? "바꾸려면 단축키를 누르세요" : "Press a shortcut to change";
+            box.AddHandler(KeyDownEvent, OnHotkeyKey, RoutingStrategies.Tunnel);
+            box.AddHandler(KeyUpEvent, OnHotkeyKey, RoutingStrategies.Tunnel);
+        }
 
         var ver = Assembly.GetExecutingAssembly().GetName().Version;
         string verStr = ver is not null ? $"v{ver.Major}.{ver.Minor}.{ver.Build}" : "v0.1.1";
@@ -267,5 +281,35 @@ public partial class SettingsWindow : Window
     {
         WasSaved = false;
         Close(false);
+    }
+
+    // Records a gesture in the format the hotkey services parse: Ctrl/Alt/Shift/Win(Cmd) + letter, digit or PrintScreen.
+    private static void OnHotkeyKey(object? sender, KeyEventArgs e)
+    {
+        if (sender is not TextBox box || e.Key is Key.Tab or Key.Escape or Key.Enter) return;
+        e.Handled = true;
+        // Windows reports PrintScreen only on key-up; every other key is taken on key-down.
+        bool isPrint = e.Key is Key.PrintScreen;
+        if (e.RoutedEvent == KeyUpEvent && !isPrint) return;
+
+        string? key = e.Key switch
+        {
+            >= Key.A and <= Key.Z => e.Key.ToString(),
+            >= Key.D0 and <= Key.D9 => ((int)(e.Key - Key.D0)).ToString(),
+            >= Key.NumPad0 and <= Key.NumPad9 => ((int)(e.Key - Key.NumPad0)).ToString(),
+            Key.PrintScreen => "PrintScreen",
+            _ => null,
+        };
+        if (key is null) return;
+
+        var parts = new List<string>();
+        if (e.KeyModifiers.HasFlag(KeyModifiers.Control)) parts.Add("Ctrl");
+        if (e.KeyModifiers.HasFlag(KeyModifiers.Alt)) parts.Add("Alt");
+        if (e.KeyModifiers.HasFlag(KeyModifiers.Shift)) parts.Add("Shift");
+        if (e.KeyModifiers.HasFlag(KeyModifiers.Meta)) parts.Add(OperatingSystem.IsMacOS() ? "Cmd" : "Win");
+        // A bare letter or digit would fire while typing anywhere; require a modifier except for PrintScreen.
+        if (parts.Count == 0 && !isPrint) return;
+        parts.Add(key);
+        box.Text = string.Join("+", parts);
     }
 }

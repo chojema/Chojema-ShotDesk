@@ -5,21 +5,23 @@
         SystemDecorations="None"
         Topmost="True"
         ShowInTaskbar="False"
-        Background="#44000000"
+        Background="#01000000"
         TransparencyLevelHint="Transparent"
         CanResize="False"
         Cursor="Cross">
   <Canvas Name="OverlayCanvas" Background="Transparent">
+    <!-- Dims everything except the hovered window or the dragged region (even-odd hole). -->
+    <Path Name="DimMask" Fill="#73000000" IsHitTestVisible="False" />
     <Border Name="SmartTargetBox"
             IsVisible="False"
             BorderBrush="#F59E0B"
             BorderThickness="2.5"
-            Background="#16F59E0B" />
+            Background="Transparent" />
     <Border Name="SelectionBox"
             IsVisible="False"
             BorderBrush="#38BDF8"
-            BorderThickness="2"
-            Background="#1838BDF8" />
+            BorderThickness="1.5"
+            Background="Transparent" />
     <Border Name="SizeBadge"
             IsVisible="False"
             Background="#CC0F172A"

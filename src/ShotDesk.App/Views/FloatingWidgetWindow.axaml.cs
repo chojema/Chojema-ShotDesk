@@ -161,9 +161,9 @@ public partial class FloatingWidgetWindow : Window
 
     public void UpdateDelayButton()
     {
-        _btnDelay.Content = _settings.CaptureDelaySeconds > 0
-            ? $"{_settings.CaptureDelaySeconds}s ▾"
-            : "0s ▾";
+        var L = LocalizedStrings.Current;
+        _btnDelay.Content = $"{L.DelaySeconds(_settings.CaptureDelaySeconds)} ▾";
+        ToolTip.SetTip(_btnDelay, L.TrayCaptureDelay);
     }
 
     private void OnDelayClick(object? sender, RoutedEventArgs e)

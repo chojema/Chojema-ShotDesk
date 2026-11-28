@@ -2,6 +2,28 @@
 
 [한국어](CHANGELOG.md)
 
+## [0.2.0] - 2026-11-29
+
+### Changed
+- Reorganized the editor: the action bar is a single row, image effects (Auto Trim, Exact Crop, Cutout, Resize, Border, Torn Edge, Beautify) live in an `Image` menu, and `Save As` and `Settings` in a `More` menu. `Save` is the only primary button
+- Drawing tools are icon buttons in groups, with names and usage in tooltips
+- Erase Transparent, Fill Color and Smart Fill appear only while a region is selected
+- The capture overlay now dims only outside the selection or detected window, so the captured area keeps its real brightness
+
+### Added
+- Empty editor state with capture, open, paste and drop hints
+- Active state for stroke widths and colour swatches
+- Hotkey fields in Settings record the shortcut you press
+
+### Improved
+- Large images open fitted to the window; small images are never enlarged past 100%
+- The status bar shows the file name instead of the full path (full path in a tooltip)
+- Settings check boxes and selections use the app accent, and options for other platforms are hidden
+- The floating widget delay button uses localized text (for example `0s`) and a tooltip
+
+### Fixed
+- Clicking `Settings` in the standalone editor (`ChojemaShotDeskEditor`) crashed the app
+
 ## [0.1.15] - 2026-11-28
 
 ### Improved

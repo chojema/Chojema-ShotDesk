@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Markup.Xaml;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using SkiaSharp;
@@ -21,6 +22,7 @@ public partial class RegionOverlayWindow : Window
     private WriteableBitmap? _loupeBitmap;
     private Border? _smartTargetBox;
     private Border? _selectionBox;
+    private Avalonia.Controls.Shapes.Path? _dimMask;
     private Border? _sizeBadge;
     private TextBlock? _sizeText;
     private Border? _loupePanel;
@@ -69,6 +71,8 @@ public partial class RegionOverlayWindow : Window
         _loupePanel = this.FindControl<Border>("LoupePanel");
         _loupeImage = this.FindControl<Image>("LoupeImage");
         _loupeInfo = this.FindControl<TextBlock>("LoupeInfo");
+        _dimMask = this.FindControl<Avalonia.Controls.Shapes.Path>("DimMask");
+        UpdateDimMask(null);
         var hintText = this.FindControl<TextBlock>("HintText");
         if (hintText is not null)
             hintText.Text = LocalizedStrings.Current.OverlayHint;
@@ -147,6 +151,7 @@ public partial class RegionOverlayWindow : Window
         {
             _smartTargetBox.IsVisible = false;
             _sizeBadge.IsVisible = false;
+            UpdateDimMask(null);
             return;
         }
 
@@ -160,6 +165,7 @@ public partial class RegionOverlayWindow : Window
         Canvas.SetTop(_smartTargetBox, top);
         _smartTargetBox.Width = width;
         _smartTargetBox.Height = height;
+        UpdateDimMask(new Rect(left, top, width, height));
 
         _sizeText.Text = $"{target.Width} × {target.Height} px";
         _sizeBadge.IsVisible = true;
@@ -268,6 +274,7 @@ public partial class RegionOverlayWindow : Window
         Canvas.SetTop(_selectionBox, top);
         _selectionBox.Width = width;
         _selectionBox.Height = height;
+        UpdateDimMask(new Rect(left, top, width, height));
 
         double renderScale = DesktopScaling > 0 ? DesktopScaling : _scale;
         int pxW = (int)Math.Round(width * renderScale);
@@ -276,5 +283,15 @@ public partial class RegionOverlayWindow : Window
         _sizeBadge.IsVisible = width > 10 && height > 10;
         Canvas.SetLeft(_sizeBadge, left);
         Canvas.SetTop(_sizeBadge, Math.Max(4, top - 30));
+    }
+
+    private void UpdateDimMask(Rect? hole)
+    {
+        if (_dimMask is null) return;
+        var group = new GeometryGroup { FillRule = FillRule.EvenOdd };
+        group.Children.Add(new RectangleGeometry(new Rect(0, 0, Width, Height)));
+        if (hole is { Width: > 0, Height: > 0 } h)
+            group.Children.Add(new RectangleGeometry(h));
+        _dimMask.Data = group;
     }
 }

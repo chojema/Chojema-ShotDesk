@@ -128,24 +128,32 @@ public partial class EditorWindow : Window
         this.FindControl<Button>("BtnNewCapture")!.Content = L.ActionNewCapture;
         this.FindControl<Button>("BtnOpen")!.Content = L.ActionOpenFile;
         this.FindControl<Button>("BtnPaste")!.Content = L.ActionPaste;
-        this.FindControl<Button>("BtnUndo")!.Content = L.ActionUndo;
-        this.FindControl<Button>("BtnRedo")!.Content = L.ActionRedo;
-        this.FindControl<Button>("BtnAutoTrim")!.Content = L.ActionAutoTrim;
-        this.FindControl<Button>("BtnBeautify")!.Content = L.ActionBeautify;
-        this.FindControl<Button>("BtnBorder")!.Content = L.ActionBorder;
-        this.FindControl<Button>("BtnTornEdge")!.Content = L.ActionTornEdge;
-        this.FindControl<Button>("BtnCutout")!.Content = L.ActionCutout;
-        this.FindControl<Button>("BtnResize")!.Content = L.ActionResize;
-        this.FindControl<Button>("BtnExactCrop")!.Content = L.ActionExactCrop;
         this.FindControl<Button>("BtnOcr")!.Content = L.ActionOcr;
         this.FindControl<TextBlock>("HistoryLabel")!.Text = L.HistoryLabel;
         this.FindControl<Button>("BtnCopy")!.Content = L.ActionCopy;
         this.FindControl<Button>("BtnSave")!.Content = L.ActionSave;
-        this.FindControl<Button>("BtnSaveAs")!.Content = L.ActionSaveAs;
-        this.FindControl<Button>("BtnSettings")!.Content = L.TraySettings;
+        this.FindControl<TextBlock>("EmptyTitle")!.Text = L.EmptyTitle;
+        this.FindControl<TextBlock>("EmptyHint")!.Text = L.EmptyHint(OperatingSystem.IsMacOS() ? "Cmd" : "Ctrl");
 
-        SetToolButton("ToolSelect", L.ToolSelect);
-        SetToolButton("ToolPan", L.ToolPan);
+        // Image effects share one menu so the action row never wraps.
+        var imageMenu = this.FindControl<Button>("BtnImageMenu")!;
+        imageMenu.Content = L.MenuImage + "  ▾";
+        imageMenu.Flyout = BuildMenu(
+            (L.ActionAutoTrim, OnAutoTrimClick),
+            (L.ActionExactCrop, OnExactCropClick),
+            (L.ActionCutout, OnCutoutClick),
+            (L.ActionResize, OnResizeClick),
+            (null, null),
+            (L.ActionBorder, OnBorderClick),
+            (L.ActionTornEdge, OnTornEdgeClick),
+            (L.ActionBeautify, OnBeautifyClick));
+        this.FindControl<Button>("BtnMoreMenu")!.Flyout = BuildMenu(
+            (L.ActionSaveAs, OnSaveAsClick),
+            (null, null),
+            (L.TraySettings, OnSettingsClick));
+
+        SetToolButton("ToolSelect", L.TipSelect);
+        SetToolButton("ToolPan", L.TipPan);
         SetToolButton("ToolArrow", L.ToolArrow);
         SetToolButton("ToolRectangle", L.ToolRectangle);
         SetToolButton("ToolEllipse", L.ToolEllipse);
@@ -163,9 +171,21 @@ public partial class EditorWindow : Window
         _btnSmartFill.Content = L.ActionSmartFill;
         _btnZoomFit.Content = L.ActionZoomFit;
         _btnZoomActual.Content = L.ActionZoomActual;
-        _btnZoomActual.Classes.Set("active", true);
 
         ApplyToolTips(L);
+    }
+
+    private static MenuFlyout BuildMenu(params (string? Label, EventHandler<RoutedEventArgs>? Click)[] items)
+    {
+        var flyout = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedLeft };
+        foreach (var (label, click) in items)
+        {
+            if (label is null) { flyout.Items.Add(new Separator()); continue; }
+            var item = new MenuItem { Header = label };
+            item.Click += click;
+            flyout.Items.Add(item);
+        }
+        return flyout;
     }
 
     private void ApplyToolTips(LocalizedStrings L)
@@ -173,7 +193,9 @@ public partial class EditorWindow : Window
         string mod = OperatingSystem.IsMacOS() ? "Cmd" : "Ctrl";
         void Tip(string name, string text)
         {
-            if (this.FindControl<Button>(name) is { } b) ToolTip.SetTip(b, text);
+            if (this.FindControl<Button>(name) is not { } b) return;
+            ToolTip.SetTip(b, text);
+            AutomationProperties.SetName(b, text);
         }
 
         Tip("BtnOpen", $"{L.ActionOpenFile} ({mod}+O)");
@@ -182,16 +204,14 @@ public partial class EditorWindow : Window
         Tip("BtnRedo", $"{L.ActionRedo} ({mod}+Y)");
         Tip("BtnCopy", $"{L.ActionCopy} ({mod}+C)");
         Tip("BtnSave", $"{L.ActionSave} ({mod}+S)");
-        Tip("ToolSelect", L.TipSelect);
-        Tip("ToolPan", L.TipPan);
+        Tip("BtnMoreMenu", L.MenuMore);
         Tip("BtnZoomOut", $"{L.ActionZoomOut} ({mod}+-)");
         Tip("BtnZoomIn", $"{L.ActionZoomIn} ({mod}++)");
         Tip("BtnZoomActual", $"{L.ActionZoomActual} ({mod}+0)");
         Tip("BtnZoomFit", L.ActionZoomFit);
 
         // Stroke and colour buttons carry no text a user can read aloud; name them by Tag.
-        if (this.FindControl<WrapPanel>("AnnotationBar") is not { } bar) return;
-        foreach (var b in bar.Children.OfType<Button>())
+        foreach (var b in PropsButtons())
         {
             string? tag = b.Tag as string;
             string? tip = tag switch
@@ -208,19 +228,18 @@ public partial class EditorWindow : Window
         }
     }
 
-    private void UpdateSelectionButtons()
-    {
-        bool hasSel = _canvas.HasSelection;
-        _btnEraseTransparent.IsEnabled = hasSel;
-        _btnFillColor.IsEnabled = hasSel;
-        _btnSmartFill.IsEnabled = hasSel;
-    }
+    private IEnumerable<Button> PropsButtons() =>
+        this.FindControl<StackPanel>("PropsBar")!.Children.OfType<Button>();
+
+    private void UpdateSelectionButtons() =>
+        this.FindControl<StackPanel>("SelectionActions")!.IsVisible = _canvas.HasSelection;
 
     private void SetToolButton(string name, string label)
     {
         var btn = this.FindControl<Button>(name);
         if (btn is null) return;
-        btn.Content = label;
+        ToolTip.SetTip(btn, label);
+        AutomationProperties.SetName(btn, label);
         _toolButtons.Add(btn);
     }
 
@@ -229,11 +248,20 @@ public partial class EditorWindow : Window
         AddToHistory(bitmap);
         var doc = new EditorDocument(bitmap);
         if (markDirty) doc.MarkDirty();
-        _fitToWindow = false;
-        _canvas.SetZoomFactor(1.0);
-        _btnZoomActual.Classes.Set("active", true);
-        _btnZoomFit.Classes.Set("active", false);
+        SetEmptyState(false);
         _canvas.SetDocument(doc);
+        // Open large images fitted to the window; ApplyFitZoom never enlarges past 100%.
+        _fitToWindow = true;
+        _btnZoomFit.Classes.Set("active", true);
+        _btnZoomActual.Classes.Set("active", false);
+        ApplyFitZoom();
+        UpdateStatus();
+    }
+
+    private void SetEmptyState(bool empty)
+    {
+        this.FindControl<StackPanel>("EmptyState")!.IsVisible = empty;
+        this.FindControl<Border>("CanvasFrame")!.IsVisible = !empty;
         UpdateStatus();
     }
 
@@ -247,7 +275,8 @@ public partial class EditorWindow : Window
             return false;
 
         LoadBitmap(decoded, markDirty: false);
-        _statusText.Text = filePath;
+        _statusText.Text = Path.GetFileName(filePath);
+        ToolTip.SetTip(_statusText, filePath);
         return true;
     }
 
@@ -297,7 +326,9 @@ public partial class EditorWindow : Window
                 var decoded = SKBitmap.Decode(bytes);
                 if (decoded is not null)
                 {
+                    SetEmptyState(false);
                     _canvas.SetDocument(new EditorDocument(decoded));
+                    if (_fitToWindow) ApplyFitZoom();
                     UpdateStatus();
                 }
             };
@@ -314,12 +345,13 @@ public partial class EditorWindow : Window
             c.Clear(new SKColor(15, 23, 42));
         }
         _canvas.SetDocument(new EditorDocument(blank));
+        SetEmptyState(true);
     }
 
     private void UpdateStatus()
     {
         var doc = _canvas.Document;
-        if (doc is null)
+        if (doc is null || this.FindControl<StackPanel>("EmptyState")!.IsVisible)
         {
             _dimensionsText.Text = string.Empty;
             return;
@@ -578,8 +610,10 @@ public partial class EditorWindow : Window
     private void OnColorClick(object? sender, RoutedEventArgs e)
     {
         if (sender is not Button btn || btn.Tag is not string hex) return;
-        if (SKColor.TryParse(hex, out var color))
-            _canvas.ActiveColor = color;
+        if (!SKColor.TryParse(hex, out var color)) return;
+        _canvas.ActiveColor = color;
+        foreach (var b in PropsButtons().Where(b => b.Classes.Contains("swatch")))
+            b.Classes.Set("active", ReferenceEquals(b, btn));
     }
 
     private void OnEraseTransparentClick(object? sender, RoutedEventArgs e) =>
@@ -663,8 +697,11 @@ public partial class EditorWindow : Window
 
     private void OnStrokeWidthClick(object? sender, RoutedEventArgs e)
     {
-        if (sender is Button btn && btn.Tag is string s && float.TryParse(s, System.Globalization.CultureInfo.InvariantCulture, out float width))
-            _canvas.ActiveStrokeWidth = width;
+        if (sender is not Button btn || btn.Tag is not string s ||
+            !float.TryParse(s, System.Globalization.CultureInfo.InvariantCulture, out float width)) return;
+        _canvas.ActiveStrokeWidth = width;
+        foreach (var b in PropsButtons().Where(b => b.Classes.Contains("stroke")))
+            b.Classes.Set("active", ReferenceEquals(b, btn));
     }
 
     private void OnSettingsClick(object? sender, RoutedEventArgs e) =>
@@ -709,7 +746,7 @@ public partial class EditorWindow : Window
 
         double availW = Math.Max(100, _canvasScroll.Bounds.Width - 64);
         double availH = Math.Max(100, _canvasScroll.Bounds.Height - 64);
-        double scale = Math.Min(availW / doc.Width, availH / doc.Height);
+        double scale = Math.Min(1.0, Math.Min(availW / doc.Width, availH / doc.Height));
         _canvas.SetZoomFactor(scale);
     }
 

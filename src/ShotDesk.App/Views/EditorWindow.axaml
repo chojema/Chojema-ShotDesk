@@ -10,82 +10,117 @@
         Background="#0B1220"
         DragDrop.AllowDrop="True">
   <Grid RowDefinitions="Auto,Auto,*,Auto,Auto">
-    <!-- Top action bar -->
-    <Border Grid.Row="0" Background="#0F172A" BorderBrush="#1E293B" BorderThickness="0,0,0,1" Padding="12,6">
-      <WrapPanel Orientation="Horizontal">
-        <WrapPanel.Styles>
-          <Style Selector="WrapPanel > Button">
-            <Setter Property="Margin" Value="0,2,6,2" />
-          </Style>
-        </WrapPanel.Styles>
-        <Button Name="BtnNewCapture" Classes="primaryBtn" Click="OnNewCaptureClick" />
-        <Button Name="BtnOpen" Classes="toolBtn" Click="OnOpenClick" />
-        <Button Name="BtnPaste" Classes="toolBtn" Click="OnPasteClick" />
-        <Separator Width="1" Background="#334155" Margin="2,4,8,4" />
-        <Button Name="BtnUndo" Classes="toolBtn" Click="OnUndoClick" />
-        <Button Name="BtnRedo" Classes="toolBtn" Click="OnRedoClick" />
-        <Separator Width="1" Background="#334155" Margin="2,4,8,4" />
-        <Button Name="BtnAutoTrim" Classes="toolBtn" Click="OnAutoTrimClick" />
-        <Button Name="BtnBeautify" Classes="toolBtn" Click="OnBeautifyClick" />
-        <Button Name="BtnBorder" Classes="toolBtn" Click="OnBorderClick" />
-        <Button Name="BtnTornEdge" Classes="toolBtn" Click="OnTornEdgeClick" />
-        <Button Name="BtnCutout" Classes="toolBtn" Click="OnCutoutClick" />
-        <Button Name="BtnResize" Classes="toolBtn" Click="OnResizeClick" />
-        <Button Name="BtnExactCrop" Classes="toolBtn" Click="OnExactCropClick" />
-        <Button Name="BtnOcr" Classes="toolBtn" Click="OnOcrClick" />
-        <Separator Width="1" Background="#334155" Margin="2,4,8,4" />
-        <Button Name="BtnCopy" Classes="toolBtn" Click="OnCopyClick" />
-        <Button Name="BtnSave" Classes="primaryBtn" Click="OnSaveClick" />
-        <Button Name="BtnSaveAs" Classes="toolBtn" Click="OnSaveAsClick" />
-        <Button Name="BtnSettings" Classes="toolBtn" Click="OnSettingsClick" />
-      </WrapPanel>
+    <!-- Row 0: document actions. One primary action (Save); effects live in a menu so the row never wraps. -->
+    <Border Grid.Row="0" Background="#0F172A" BorderBrush="#1E293B" BorderThickness="0,0,0,1" Padding="10,7">
+      <DockPanel LastChildFill="False">
+        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="6">
+          <Button Name="BtnNewCapture" Classes="toolBtn" Click="OnNewCaptureClick" />
+          <Button Name="BtnOpen" Classes="toolBtn" Click="OnOpenClick" />
+          <Button Name="BtnPaste" Classes="toolBtn" Click="OnPasteClick" />
+          <Border Classes="vsep" />
+          <Button Name="BtnUndo" Classes="iconBtn" Click="OnUndoClick">
+            <Path Data="M9 14L4 9l5-5 M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+          </Button>
+          <Button Name="BtnRedo" Classes="iconBtn" Click="OnRedoClick">
+            <Path Data="M15 14l5-5-5-5 M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />
+          </Button>
+          <Border Classes="vsep" />
+          <Button Name="BtnImageMenu" Classes="toolBtn" />
+          <Button Name="BtnOcr" Classes="toolBtn" Click="OnOcrClick" />
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+          <Button Name="BtnCopy" Classes="toolBtn" Click="OnCopyClick" />
+          <Button Name="BtnSave" Classes="primaryBtn" Click="OnSaveClick" />
+          <Button Name="BtnMoreMenu" Classes="iconBtn">
+            <Path Data="M5 12h.01 M12 12h.01 M19 12h.01" StrokeThickness="3" />
+          </Button>
+        </StackPanel>
+      </DockPanel>
     </Border>
 
-    <!-- Annotation toolbar -->
-    <Border Grid.Row="1" Background="#111827" BorderBrush="#1E293B" BorderThickness="0,0,0,1" Padding="12,6">
-      <WrapPanel Name="AnnotationBar" Orientation="Horizontal">
-        <WrapPanel.Styles>
-          <Style Selector="WrapPanel > Button">
-            <Setter Property="Margin" Value="0,2,6,2" />
-          </Style>
-        </WrapPanel.Styles>
-        <Button Name="ToolSelect" Classes="toolBtn active" Tag="Select" Click="OnToolClick" />
-        <Button Name="ToolPan" Classes="toolBtn" Tag="Pan" Click="OnToolClick" />
-        <Button Name="ToolArrow" Classes="toolBtn" Tag="Arrow" Click="OnToolClick" />
-        <Button Name="ToolRectangle" Classes="toolBtn" Tag="Rectangle" Click="OnToolClick" />
-        <Button Name="ToolEllipse" Classes="toolBtn" Tag="Ellipse" Click="OnToolClick" />
-        <Button Name="ToolLine" Classes="toolBtn" Tag="Line" Click="OnToolClick" />
-        <Button Name="ToolFreehand" Classes="toolBtn" Tag="Freehand" Click="OnToolClick" />
-        <Button Name="ToolHighlight" Classes="toolBtn" Tag="Highlight" Click="OnToolClick" />
-        <Button Name="ToolBlur" Classes="toolBtn" Tag="Blur" Click="OnToolClick" />
-        <Button Name="ToolStep" Classes="toolBtn" Tag="StepNumber" Click="OnToolClick" />
-        <Button Name="ToolText" Classes="toolBtn" Tag="Text" Click="OnToolClick" />
-        <Button Name="ToolCrop" Classes="toolBtn" Tag="Crop" Click="OnToolClick" />
-        <Button Name="ToolEyedropper" Classes="toolBtn" Tag="Eyedropper" Click="OnToolClick" />
+    <!-- Row 1: drawing tools (left) and the active stroke/colour (right). -->
+    <Border Grid.Row="1" Background="#111827" BorderBrush="#1E293B" BorderThickness="0,0,0,1" Padding="10,5">
+      <Grid ColumnDefinitions="*,Auto">
+        <WrapPanel Grid.Column="0" Name="ToolBar" Orientation="Horizontal">
+          <WrapPanel.Styles>
+            <Style Selector="WrapPanel > Button">
+              <Setter Property="Margin" Value="0,2,4,2" />
+            </Style>
+            <Style Selector="WrapPanel > Border.vsep">
+              <Setter Property="Margin" Value="4,6,8,6" />
+            </Style>
+          </WrapPanel.Styles>
+          <Button Name="ToolSelect" Classes="iconBtn active" Tag="Select" Click="OnToolClick">
+            <Path Data="M5 3l6 16 2.4-6.6L20 10z" />
+          </Button>
+          <Button Name="ToolPan" Classes="iconBtn" Tag="Pan" Click="OnToolClick">
+            <Path Data="M12 3v18 M3 12h18 M9 6l3-3 3 3 M9 18l3 3 3-3 M6 9l-3 3 3 3 M18 9l3 3-3 3" />
+          </Button>
+          <Border Classes="vsep" />
+          <Button Name="ToolArrow" Classes="iconBtn" Tag="Arrow" Click="OnToolClick">
+            <Path Data="M5 19L19 5 M10 5h9v9" />
+          </Button>
+          <Button Name="ToolRectangle" Classes="iconBtn" Tag="Rectangle" Click="OnToolClick">
+            <Path Data="M4 6h16v12H4z" />
+          </Button>
+          <Button Name="ToolEllipse" Classes="iconBtn" Tag="Ellipse" Click="OnToolClick">
+            <Path Data="M3 12a9 7 0 1 0 18 0a9 7 0 1 0 -18 0z" />
+          </Button>
+          <Button Name="ToolLine" Classes="iconBtn" Tag="Line" Click="OnToolClick">
+            <Path Data="M5 19L19 5" />
+          </Button>
+          <Button Name="ToolFreehand" Classes="iconBtn" Tag="Freehand" Click="OnToolClick">
+            <Path Data="M3 16c2.5-5 5-5 7-1s4.5 4 6-1 3.5-6 5-4" />
+          </Button>
+          <Button Name="ToolHighlight" Classes="iconBtn" Tag="Highlight" Click="OnToolClick">
+            <Path Data="M14 4l6 6-8 8H6v-6z M4 21h16" />
+          </Button>
+          <Border Classes="vsep" />
+          <Button Name="ToolBlur" Classes="iconBtn" Tag="Blur" Click="OnToolClick">
+            <Path Data="M4 4h16v16H4z M4 9.3h16 M4 14.6h16 M9.3 4v16 M14.6 4v16" />
+          </Button>
+          <Button Name="ToolStep" Classes="iconBtn" Tag="StepNumber" Click="OnToolClick">
+            <Path Data="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0z M10.5 9.5L12.5 8v8" />
+          </Button>
+          <Button Name="ToolText" Classes="iconBtn" Tag="Text" Click="OnToolClick">
+            <Path Data="M5 7V5h14v2 M12 5v14 M9 19h6" />
+          </Button>
+          <Border Classes="vsep" />
+          <Button Name="ToolCrop" Classes="iconBtn" Tag="Crop" Click="OnToolClick">
+            <Path Data="M6 2v14h16 M2 6h14v16" />
+          </Button>
+          <Button Name="ToolEyedropper" Classes="iconBtn" Tag="Eyedropper" Click="OnToolClick">
+            <Path Data="M14.5 5.5l4 4 M17 3a2.1 2.1 0 0 1 3 3l-2.5 2.5-3-3z M15.5 7.5L6 17l-1 4 4-1 9.5-9.5" />
+          </Button>
 
-        <Border Width="1" Background="#334155" Margin="6,2" />
+          <!-- Selection actions: shown only while a region is selected. -->
+          <StackPanel Name="SelectionActions" Orientation="Horizontal" Spacing="4" IsVisible="False" Margin="4,2,0,2">
+            <Border Classes="vsep" Margin="0,6,4,6" />
+            <Button Name="BtnEraseTransparent" Classes="toolBtn" Click="OnEraseTransparentClick" />
+            <Button Name="BtnFillColor" Classes="toolBtn" Click="OnFillColorClick" />
+            <Button Name="BtnSmartFill" Classes="toolBtn" Click="OnSmartFillClick" />
+          </StackPanel>
+        </WrapPanel>
 
-        <Button Name="BtnEraseTransparent" Classes="toolBtn" IsEnabled="False" Click="OnEraseTransparentClick" />
-        <Button Name="BtnFillColor" Classes="toolBtn" IsEnabled="False" Click="OnFillColorClick" />
-        <Button Name="BtnSmartFill" Classes="toolBtn" IsEnabled="False" Click="OnSmartFillClick" />
-
-        <Border Width="1" Background="#334155" Margin="6,2" />
-
-        <!-- Stroke widths -->
-        <Button Content="S" Classes="toolBtn" Tag="2" Click="OnStrokeWidthClick" />
-        <Button Content="M" Classes="toolBtn" Tag="3.5" Click="OnStrokeWidthClick" />
-        <Button Content="L" Classes="toolBtn" Tag="7" Click="OnStrokeWidthClick" />
-
-        <Border Width="1" Background="#334155" Margin="6,2" />
-
-        <!-- Color palette -->
-        <Button Width="24" Height="24" CornerRadius="12" Background="#EF4444" BorderBrush="#FFFFFF" BorderThickness="1.5" Tag="#EF4444" Click="OnColorClick" />
-        <Button Width="24" Height="24" CornerRadius="12" Background="#38BDF8" BorderBrush="#475569" BorderThickness="1" Tag="#38BDF8" Click="OnColorClick" />
-        <Button Width="24" Height="24" CornerRadius="12" Background="#F59E0B" BorderBrush="#475569" BorderThickness="1" Tag="#F59E0B" Click="OnColorClick" />
-        <Button Width="24" Height="24" CornerRadius="12" Background="#10B981" BorderBrush="#475569" BorderThickness="1" Tag="#10B981" Click="OnColorClick" />
-        <Button Width="24" Height="24" CornerRadius="12" Background="#F8FAFC" BorderBrush="#475569" BorderThickness="1" Tag="#F8FAFC" Click="OnColorClick" />
-        <Button Width="24" Height="24" CornerRadius="12" Background="#0F172A" BorderBrush="#475569" BorderThickness="1" Tag="#0F172A" Click="OnColorClick" />
-      </WrapPanel>
+        <StackPanel Grid.Column="1" Name="PropsBar" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" Margin="8,0,0,0">
+          <Button Classes="iconBtn stroke" Tag="2" Click="OnStrokeWidthClick">
+            <Path Data="M5 12h14" StrokeThickness="1.5" />
+          </Button>
+          <Button Classes="iconBtn stroke active" Tag="3.5" Click="OnStrokeWidthClick">
+            <Path Data="M5 12h14" StrokeThickness="3" />
+          </Button>
+          <Button Classes="iconBtn stroke" Tag="7" Click="OnStrokeWidthClick">
+            <Path Data="M5 12h14" StrokeThickness="5.5" />
+          </Button>
+          <Border Classes="vsep" Margin="4,6" />
+          <Button Classes="swatch active" Background="#EF4444" Tag="#EF4444" Click="OnColorClick" />
+          <Button Classes="swatch" Background="#38BDF8" Tag="#38BDF8" Click="OnColorClick" />
+          <Button Classes="swatch" Background="#F59E0B" Tag="#F59E0B" Click="OnColorClick" />
+          <Button Classes="swatch" Background="#10B981" Tag="#10B981" Click="OnColorClick" />
+          <Button Classes="swatch" Background="#F8FAFC" Tag="#F8FAFC" Click="OnColorClick" />
+          <Button Classes="swatch" Background="#0F172A" Tag="#0F172A" Click="OnColorClick" />
+        </StackPanel>
+      </Grid>
     </Border>
 
     <!-- Main canvas viewport with studio gradient + subtle dot-grid backdrop -->
@@ -117,14 +152,25 @@
                     VerticalScrollBarVisibility="Auto"
                     Background="Transparent"
                     Padding="28">
-        <Border HorizontalAlignment="Center"
+        <Border Name="CanvasFrame"
+                HorizontalAlignment="Center"
                 VerticalAlignment="Center"
                 BorderBrush="#64748B"
-                BorderThickness="1.5"
+                BorderThickness="1"
                 BoxShadow="0 16 44 0 #B0000000">
           <controls:SkiaEditorCanvas Name="EditorCanvas" />
         </Border>
       </ScrollViewer>
+
+      <!-- Empty state: shown until an image is opened, pasted, dropped or captured. -->
+      <StackPanel Name="EmptyState" IsVisible="False" IsHitTestVisible="False"
+                  HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10">
+        <Path Data="M4 7h3l2-3h6l2 3h3v13H4z M12 10.5a3.5 3.5 0 1 0 0.01 0z"
+              Stroke="#64748B" StrokeThickness="1.5" StrokeLineCap="Round" StrokeJoin="Round"
+              Width="24" Height="24" HorizontalAlignment="Center" RenderTransform="scale(2)" Margin="0,0,0,16" />
+        <TextBlock Name="EmptyTitle" Foreground="#E2E8F0" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" />
+        <TextBlock Name="EmptyHint" Foreground="#94A3B8" FontSize="13" HorizontalAlignment="Center" TextAlignment="Center" />
+      </StackPanel>
     </Grid>
 
     <!-- Recent captures history strip -->
@@ -138,18 +184,22 @@
     </Border>
 
     <!-- Status bar -->
-    <Border Grid.Row="4" Background="#0F172A" BorderBrush="#1E293B" BorderThickness="0,1,0,0" Padding="12,5">
+    <Border Grid.Row="4" Background="#0F172A" BorderBrush="#1E293B" BorderThickness="0,1,0,0" Padding="12,4">
       <DockPanel>
-        <TextBlock Name="StatusText" Foreground="#94A3B8" FontSize="12" VerticalAlignment="Center" DockPanel.Dock="Left" />
-        <StackPanel Orientation="Horizontal" Spacing="6" DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center">
-          <Button Name="BtnZoomOut" Classes="toolBtn" Content="−" Padding="8,2" FontSize="12" Click="OnZoomOutClick" />
+        <StackPanel Orientation="Horizontal" Spacing="4" DockPanel.Dock="Right" VerticalAlignment="Center">
+          <TextBlock Name="DimensionsText" Foreground="#64748B" FontSize="12" VerticalAlignment="Center" Margin="0,0,8,0" />
+          <Border Classes="vsep" Margin="0,4,8,4" />
+          <Button Name="BtnZoomOut" Classes="iconBtn small" Click="OnZoomOutClick">
+            <Path Data="M5 12h14" />
+          </Button>
           <TextBlock Name="ZoomText" Text="100%" Foreground="#CBD5E1" FontSize="12" VerticalAlignment="Center" MinWidth="44" TextAlignment="Center" />
-          <Button Name="BtnZoomIn" Classes="toolBtn" Content="+" Padding="8,2" FontSize="12" Click="OnZoomInClick" />
+          <Button Name="BtnZoomIn" Classes="iconBtn small" Click="OnZoomInClick">
+            <Path Data="M5 12h14 M12 5v14" />
+          </Button>
           <Button Name="BtnZoomActual" Classes="toolBtn" Padding="8,2" FontSize="11" Click="OnZoomActualClick" />
           <Button Name="BtnZoomFit" Classes="toolBtn" Padding="8,2" FontSize="11" Click="OnZoomFitClick" />
-          <Separator Width="1" Background="#334155" Margin="4,2" />
-          <TextBlock Name="DimensionsText" Foreground="#64748B" FontSize="12" VerticalAlignment="Center" />
         </StackPanel>
+        <TextBlock Name="StatusText" Foreground="#94A3B8" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
       </DockPanel>
     </Border>
   </Grid>
