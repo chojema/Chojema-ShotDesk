@@ -76,6 +76,7 @@ public sealed class LocalizedStrings
     public string ActionAutoTrim => IsKorean ? "자동 트림" : "Auto Trim";
     public string ActionBeautify => IsKorean ? "카드 배경" : "Beautify";
     public string ActionResize => IsKorean ? "크기 조절" : "Resize";
+    public string ActionExactCrop => IsKorean ? "정밀 자르기" : "Exact Crop";
     public string ActionOcr => IsKorean ? "OCR 추출" : "OCR Text";
     public string ActionBrowse => IsKorean ? "찾아보기..." : "Browse...";
     public string ActionZoomFit => IsKorean ? "창 맞춤" : "Fit";

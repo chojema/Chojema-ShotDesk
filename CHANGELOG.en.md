@@ -2,6 +2,11 @@
 
 [한국어](CHANGELOG.md)
 
+## [0.1.7] - 2026-11-28
+
+### Added
+- Added `Exact Crop` with a 9-anchor grid (Top-Left, Center, Bottom-Right, etc.) and exact pixel dimensions (e.g., `600×300`, `300×300`)
+
 ## [0.1.6] - 2026-11-28
 
 ### Added

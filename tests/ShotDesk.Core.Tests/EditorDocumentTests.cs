@@ -209,4 +209,30 @@ public class EditorDocumentTests
             if (File.Exists(tempFile)) File.Delete(tempFile);
         }
     }
+
+    [Fact]
+    public void CropByAnchor_TopLeftAndCenter_CropsExactRegions()
+    {
+        using var bmp = new SKBitmap(1000, 800, SKColorType.Bgra8888, SKAlphaType.Premul);
+        using (var canvas = new SKCanvas(bmp))
+        {
+            canvas.Clear(SKColors.Gray);
+            using var tlPaint = new SKPaint { Color = SKColors.Red };
+            canvas.DrawRect(0, 0, 600, 300, tlPaint);
+            using var cPaint = new SKPaint { Color = SKColors.Blue };
+            canvas.DrawRect(350, 250, 300, 300, cPaint);
+        }
+
+        using var doc = new EditorDocument(bmp);
+        Assert.True(doc.CropByAnchor(300, 300, CropAnchor.Center));
+        Assert.Equal(300, doc.Width);
+        Assert.Equal(300, doc.Height);
+        Assert.Equal(SKColors.Blue, doc.BaseBitmap.GetPixel(150, 150));
+
+        Assert.True(doc.Undo());
+        Assert.True(doc.CropByAnchor(600, 300, CropAnchor.TopLeft));
+        Assert.Equal(600, doc.Width);
+        Assert.Equal(300, doc.Height);
+        Assert.Equal(SKColors.Red, doc.BaseBitmap.GetPixel(10, 10));
+    }
 }

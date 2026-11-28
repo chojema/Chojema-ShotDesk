@@ -2,6 +2,19 @@ using SkiaSharp;
 
 namespace ShotDesk.Core.Editor;
 
+public enum CropAnchor
+{
+    TopLeft,
+    TopCenter,
+    TopRight,
+    MiddleLeft,
+    Center,
+    MiddleRight,
+    BottomLeft,
+    BottomCenter,
+    BottomRight
+}
+
 /// <summary>
 /// Manages the base image, non-destructive annotation layers, undo/redo history,
 /// and Skia-based flattening/export. Designed to dispose all pixel buffers on close.
@@ -160,6 +173,35 @@ public sealed class EditorDocument : IDisposable
         _annotations.AddRange(shifted);
         ClearStack(_redoStack);
         return true;
+    }
+
+    public static SKRect ComputeAnchorCropRect(int imageWidth, int imageHeight, int targetWidth, int targetHeight, CropAnchor anchor)
+    {
+        int w = Math.Clamp(targetWidth, 4, imageWidth);
+        int h = Math.Clamp(targetHeight, 4, imageHeight);
+
+        int x = anchor switch
+        {
+            CropAnchor.TopCenter or CropAnchor.Center or CropAnchor.BottomCenter => (imageWidth - w) / 2,
+            CropAnchor.TopRight or CropAnchor.MiddleRight or CropAnchor.BottomRight => imageWidth - w,
+            _ => 0
+        };
+
+        int y = anchor switch
+        {
+            CropAnchor.MiddleLeft or CropAnchor.Center or CropAnchor.MiddleRight => (imageHeight - h) / 2,
+            CropAnchor.BottomLeft or CropAnchor.BottomCenter or CropAnchor.BottomRight => imageHeight - h,
+            _ => 0
+        };
+
+        return SKRect.Create(x, y, w, h);
+    }
+
+    public bool CropByAnchor(int targetWidth, int targetHeight, CropAnchor anchor)
+    {
+        ThrowIfDisposed();
+        var rect = ComputeAnchorCropRect(_baseBitmap.Width, _baseBitmap.Height, targetWidth, targetHeight, anchor);
+        return Crop(rect);
     }
 
     public bool AutoTrim(int tolerance = 12)
