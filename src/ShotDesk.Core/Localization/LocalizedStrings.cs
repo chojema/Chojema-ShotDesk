@@ -52,6 +52,7 @@ public sealed class LocalizedStrings
 
     public string EditorTitle => IsKorean ? "Chojema ShotDesk 편집기" : "Chojema ShotDesk Editor";
     public string ToolSelect => IsKorean ? "선택" : "Select";
+    public string ToolPan => IsKorean ? "이동" : "Pan";
     public string ToolRectangle => IsKorean ? "사각형" : "Rectangle";
     public string ToolEllipse => IsKorean ? "원형" : "Ellipse";
     public string ToolArrow => IsKorean ? "화살표" : "Arrow";

@@ -5,6 +5,7 @@ namespace ShotDesk.Core.Editor;
 public enum AnnotationTool
 {
     Select,
+    Pan,
     Rectangle,
     Ellipse,
     Arrow,

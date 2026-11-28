@@ -25,7 +25,7 @@
   - Region Editing: Selection marquee with transparent erase (`Delete`), solid color fill, and boundary-interpolated smart fill.
   - Sizing & Cropping: 9-anchor `Exact Crop`, manual crop, aspect-locked `Resize`, and `Auto Trim` for outer margins.
   - Borders & Cutouts: One-click `Beautify` card background & shadow, outer `Border` (custom thickness and color), `Torn Edge` on all or individual sides, and horizontal/vertical `Cutout` with straight, wave, or torn-paper seam styles.
-  - Canvas Navigation: `Ctrl + Mouse Wheel` (`Cmd + Wheel` on macOS) zoom, `Ctrl+0` / `Ctrl++` / `Ctrl+-` shortcuts, and status-bar `100%` / `Fit` view modes.
+  - Canvas Navigation: `Ctrl + Mouse Wheel` (`Cmd + Wheel` on macOS) zoom, `Ctrl+0` / `Ctrl++` / `Ctrl+-` shortcuts, status-bar `100%` / `Fit` view modes, and canvas panning via `Pan` tool, `Space + Drag`, or `Middle Mouse Drag`.
   - Recent captures history strip and pixel-level Undo/Redo (`Ctrl+Z` / `Ctrl+Y`).
 - **Optional Floating Widget (Windows)**: Toggleable from the tray menu with horizontal/vertical/square layouts, capture delay selector (None / 3s / 5s / 10s), draggable position persistence, and automatic hiding during fullscreen apps.
 - **Bilingual UI & GUI Settings**: Supports Korean and English with launch-at-login toggle, folder picker, format selection (PNG/JPEG/WebP), and customizable hotkeys.

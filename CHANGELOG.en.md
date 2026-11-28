@@ -2,6 +2,13 @@
 
 [한국어](CHANGELOG.md)
 
+## [0.1.14] - 2026-11-28
+
+### Improved
+- Updated the editor top action bar to use a responsive `WrapPanel` so buttons wrap cleanly instead of being clipped in narrow windows
+- Added canvas panning with the `Pan` tool, `Space + Left Drag`, or `Middle Mouse Drag` when zoomed in
+- Changed the default editor tool from `Arrow` to `Select` so dragging on the canvas does not unexpectedly draw an arrow on startup
+
 ## [0.1.13] - 2026-11-28
 
 ### Added
