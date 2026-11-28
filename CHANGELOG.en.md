@@ -1,0 +1,16 @@
+# Changelog
+
+[한국어](CHANGELOG.md)
+
+## [0.1.0] - 2026-11-28
+
+### Added
+- Memory-resident system tray lifecycle, optional Windows floating capture widget (auto-hidden in fullscreen), and single-instance named pipe activation
+- Smart window & UI element hover highlighting with one-click capture and live `15×15` pixel magnifier loupe
+- Windows (GDI/DWM with asymmetric rounded-corner alpha masking) and macOS (`screencapture`/CoreGraphics with shadow toggle) capture backends
+- Cross-platform vertical scrolling capture and overlap stitching (`ImageStitcher`)
+- Native OS OCR text extraction via Windows (`Windows.Media.Ocr`) and macOS (`Vision`)
+- SkiaSharp image editor with annotations, eyedropper, stroke widths, selection transparent erase/color fill/smart fill, auto-trim, card beautify, aspect-locked resize, crop, recent captures history strip, and pixel-level undo/redo
+- Clipboard support for Windows (transparent PNG + DIB) and macOS (PNG + text)
+- Application icon assets for Windows (`.ico`) and macOS (`.app` bundle script and iconset)
+- Korean/English UI, GUI settings window (with folder picker and hotkey editing), and bilingual documentation

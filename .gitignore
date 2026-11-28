@@ -1,0 +1,27 @@
+# .NET / Visual Studio / Rider
+bin/
+obj/
+out/
+publish/
+artifacts/
+*.user
+*.suo
+*.sln.docstates
+.vs/
+.idea/
+*.DotSettings.user
+TestResults/
+coverage/
+
+# macOS
+.DS_Store
+*.app/
+*.dmg
+
+# Windows
+Thumbs.db
+desktop.ini
+
+# Logs & temp
+*.log
+*.tmp

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B1220"/>
+      <stop offset="55%" stop-color="#142038"/>
+      <stop offset="100%" stop-color="#1E1B4B"/>
+    </linearGradient>
+    <radialGradient id="glowGrad" cx="72%" cy="28%" r="58%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#6366F1" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#0B1220" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="frameGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="100%" stop-color="#CBD5E1"/>
+    </linearGradient>
+    <linearGradient id="accentGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#06B6D4"/>
+      <stop offset="50%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#818CF8"/>
+    </linearGradient>
+    <linearGradient id="lensGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#6366F1"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Squircle background -->
+  <rect x="48" y="48" width="928" height="928" rx="220" ry="220" fill="url(#bgGrad)"/>
+  <rect x="48" y="48" width="928" height="928" rx="220" ry="220" fill="url(#glowGrad)"/>
+  <rect x="56" y="56" width="912" height="912" rx="212" ry="212" fill="none" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="6"/>
+
+  <!-- Precision viewfinder corners -->
+  <path d="M 240 356 L 240 276 Q 240 240 276 240 L 356 240" fill="none" stroke="url(#frameGrad)" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 668 240 L 748 240 Q 784 240 784 276 L 784 356" fill="none" stroke="url(#accentGrad)" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 240 668 L 240 748 Q 240 784 276 784 L 356 784" fill="none" stroke="url(#frameGrad)" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M 784 668 L 784 748 Q 784 784 748 784 L 668 784" fill="none" stroke="url(#frameGrad)" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Central capture aperture / lens -->
+  <circle cx="512" cy="512" r="158" fill="#0F172A" fill-opacity="0.72" stroke="url(#accentGrad)" stroke-width="28"/>
+  <circle cx="512" cy="512" r="68" fill="url(#lensGrad)"/>
+  <circle cx="486" cy="484" r="20" fill="#FFFFFF" fill-opacity="0.85"/>
+
+  <!-- Precision annotation spark / stylus accent -->
+  <path d="M 624 400 L 732 292" stroke="url(#accentGrad)" stroke-width="32" stroke-linecap="round"/>
+  <circle cx="732" cy="292" r="22" fill="#F8FAFC"/>
+</svg>

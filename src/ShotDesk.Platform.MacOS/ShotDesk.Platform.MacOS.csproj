@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>ShotDesk.Platform.MacOS</RootNamespace>
+    <AssemblyName>ShotDesk.Platform.MacOS</AssemblyName>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ShotDesk.Core\ShotDesk.Core.csproj" />
+  </ItemGroup>
+</Project>

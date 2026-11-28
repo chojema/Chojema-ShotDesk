@@ -1,0 +1,79 @@
+namespace ShotDesk.Core.Localization;
+
+public sealed class LocalizedStrings
+{
+    public static LocalizedStrings Current { get; private set; } = new("ko");
+
+    public static void SetLanguage(string languageCode)
+    {
+        Current = new LocalizedStrings(languageCode);
+    }
+
+    public bool IsKorean { get; }
+
+    public LocalizedStrings(string languageCode)
+    {
+        IsKorean = !string.Equals(languageCode, "en", StringComparison.OrdinalIgnoreCase);
+    }
+
+    public string AppTitle => "Chojema ShotDesk";
+    public string TrayCaptureRegion => IsKorean ? "영역 캡처" : "Capture Region";
+    public string TrayCaptureFullScreen => IsKorean ? "전체 화면 캡처" : "Capture Full Screen";
+    public string TrayCaptureActiveWindow => IsKorean ? "활성 창 캡처" : "Capture Active Window";
+    public string TrayCaptureScrolling => IsKorean ? "스크롤 캡처" : "Scrolling Capture";
+    public string TrayCaptureOcr => IsKorean ? "OCR 텍스트 캡처" : "Capture OCR Text";
+    public string TrayOpenEditor => IsKorean ? "편집기 열기" : "Open Editor";
+    public string TrayOpenCaptureFolder => IsKorean ? "저장 폴더 열기" : "Open Capture Folder";
+    public string TrayToggleWidget => IsKorean ? "플로팅 캡처 위젯 표시" : "Show Floating Capture Widget";
+    public string TraySettings => IsKorean ? "설정" : "Settings";
+    public string TrayExit => IsKorean ? "종료" : "Exit";
+
+    public string WidgetFull => IsKorean ? "전체" : "Full";
+    public string WidgetWindow => IsKorean ? "창" : "Window";
+    public string WidgetEditor => IsKorean ? "편집" : "Editor";
+    public string WidgetHideToTray => IsKorean ? "트레이로 숨기기" : "Hide to Tray";
+
+    public string EditorTitle => IsKorean ? "Chojema ShotDesk 편집기" : "Chojema ShotDesk Editor";
+    public string ToolSelect => IsKorean ? "선택" : "Select";
+    public string ToolRectangle => IsKorean ? "사각형" : "Rectangle";
+    public string ToolEllipse => IsKorean ? "원형" : "Ellipse";
+    public string ToolArrow => IsKorean ? "화살표" : "Arrow";
+    public string ToolLine => IsKorean ? "선" : "Line";
+    public string ToolFreehand => IsKorean ? "자유선" : "Pen";
+    public string ToolText => IsKorean ? "텍스트" : "Text";
+    public string ToolHighlight => IsKorean ? "형광펜" : "Highlight";
+    public string ToolBlur => IsKorean ? "모자이크" : "Blur";
+    public string ToolStep => IsKorean ? "단계 번호" : "Step";
+    public string ToolCrop => IsKorean ? "자르기" : "Crop";
+    public string ToolEyedropper => IsKorean ? "스포이드" : "Eyedropper";
+
+    public string ActionUndo => IsKorean ? "실행 취소" : "Undo";
+    public string ActionRedo => IsKorean ? "다시 실행" : "Redo";
+    public string ActionCopy => IsKorean ? "클립보드 복사" : "Copy";
+    public string ActionSave => IsKorean ? "저장" : "Save";
+    public string ActionSaveAs => IsKorean ? "다른 이름으로 저장" : "Save As";
+    public string ActionNewCapture => IsKorean ? "새 캡처" : "New Capture";
+    public string ActionEraseTransparent => IsKorean ? "투명 삭제" : "Erase Transparent";
+    public string ActionFillColor => IsKorean ? "색상 채우기" : "Fill Color";
+    public string ActionSmartFill => IsKorean ? "스마트 채우기" : "Smart Fill";
+    public string ActionAutoTrim => IsKorean ? "자동 트림" : "Auto Trim";
+    public string ActionBeautify => IsKorean ? "카드 배경" : "Beautify";
+    public string ActionResize => IsKorean ? "크기 조절" : "Resize";
+    public string ActionOcr => IsKorean ? "OCR 추출" : "OCR Text";
+    public string ActionBrowse => IsKorean ? "찾아보기..." : "Browse...";
+    public string OcrTitle => IsKorean ? "OCR 텍스트 추출 결과" : "OCR Extracted Text";
+    public string OcrEmpty => IsKorean ? "인식된 텍스트가 없습니다." : "No text recognized.";
+    public string HistoryLabel => IsKorean ? "최근 캡처" : "Recent";
+    public string StatusTrimmed => IsKorean ? "외곽 여백을 자동으로 잘라냈습니다." : "Trimmed outer margins.";
+    public string StatusNoTrim => IsKorean ? "잘라낼 외곽 여백이 없습니다." : "No outer margin to trim.";
+    public string StatusBeautified => IsKorean ? "카드 배경과 그림자 효과를 적용했습니다." : "Applied card background & shadow.";
+    public string StatusColorPicked => IsKorean ? "색상을 추출했습니다:" : "Picked color:";
+    public string StatusCopied => IsKorean ? "클립보드에 복사되었습니다." : "Copied to clipboard.";
+    public string StatusSaved => IsKorean ? "저장되었습니다:" : "Saved:";
+    public string OverlayHint => IsKorean
+        ? "창·요소를 클릭해 바로 캡처하거나 드래그하여 영역을 선택하세요 (ESC: 취소)"
+        : "Click a highlighted window/element or drag to select region (ESC: Cancel)";
+    public string TextPromptTitle => IsKorean ? "텍스트 입력" : "Enter Text";
+    public string TextPromptOk => IsKorean ? "확인" : "OK";
+    public string TextPromptCancel => IsKorean ? "취소" : "Cancel";
+}

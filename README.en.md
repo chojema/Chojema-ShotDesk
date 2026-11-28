@@ -1,0 +1,65 @@
+# Chojema ShotDesk
+
+[한국어](README.md)
+
+**Chojema ShotDesk** is a lightweight, memory-resident screen capture and image annotation application for Windows and macOS. It stays quietly in the system tray (or macOS menu bar) with minimal idle memory usage and provides smart window/element detection, scrolling capture, native OCR, and a built-in SkiaSharp editor.
+
+## Key Features
+
+- **Low-Memory Residency**: Stays in the system tray and immediately releases bitmaps, undo buffers, and history caches when the editor window closes.
+- **Smart Window & UI Element Detection**: Highlights windows and UI controls under the cursor for one-click capture, or drag freely to select any region.
+- **Live Pixel Loupe**: Displays a `15×15` pixel magnifier with `(X, Y)` coordinates and `#HEX` color readout during region selection.
+- **Scrolling Capture & Auto-Stitching**: Automatically scrolls and stitches tall content into a single seamless screenshot on both Windows and macOS.
+- **Native OS OCR**: Extracts text from screen regions or edited images using built-in Windows (`Windows.Media.Ocr`) and macOS (`Vision`) engines with no external dependencies.
+- **Rounded Window Corner Masking**: Handles Windows 11 rounded and asymmetric window corners with alpha transparency, and supports optional shadow exclusion on macOS.
+- **Full-Featured Image Editor**:
+  - Annotations: Arrow, rectangle, ellipse, line, freehand pen, highlighter, pixelate blur, step numbers, text callouts, eyedropper, and stroke widths (S/M/L).
+  - Region Editing: Selection marquee with transparent erase (`Delete`), solid color fill, and boundary-interpolated smart fill.
+  - Enhancements: `Auto Trim` for outer margins, one-click `Beautify` card background & shadow, aspect-locked `Resize`, and manual crop.
+  - Recent captures history strip and pixel-level Undo/Redo (`Ctrl+Z` / `Ctrl+Y`).
+- **Optional Floating Widget (Windows)**: Toggleable from the tray menu, draggable with saved position, and automatically hidden during fullscreen apps.
+- **Bilingual UI & GUI Settings**: Supports Korean and English with folder picker, format selection (PNG/JPEG/WebP), and customizable hotkeys.
+
+## Default Shortcuts
+
+| Action | Windows | macOS |
+|---|---|---|
+| Capture Region | `PrintScreen` | `Cmd + Shift + 4` |
+| Capture Full Screen | `Ctrl + PrintScreen` | `Cmd + Shift + 3` |
+| Capture Active Window | `Alt + PrintScreen` | `Cmd + Shift + 5` |
+| Capture OCR Text | `Ctrl + Shift + O` | `Cmd + Shift + O` |
+
+## Requirements
+
+- .NET 10 SDK or later (for building from source)
+- Windows 10/11 (x64 / ARM64) or macOS 13+ (Apple Silicon / Intel)
+
+## Build and Run
+
+### Windows
+
+```powershell
+dotnet restore
+dotnet build -c Release
+dotnet run --project src/ShotDesk.App/ShotDesk.App.csproj -c Release
+```
+
+### macOS
+
+Run the bundling script on macOS to generate `Chojema ShotDesk.app`:
+
+```bash
+chmod +x packaging/macos/build-macos-app.sh
+./packaging/macos/build-macos-app.sh osx-arm64
+```
+
+Use `osx-x64` instead of `osx-arm64` for Intel Macs.
+
+## Release Notes
+
+- [Changelog (English)](CHANGELOG.en.md)
+- [변경 이력 (한국어)](CHANGELOG.md)
+
+## License
+
+[MIT License](LICENSE) © Chojema

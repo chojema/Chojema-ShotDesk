@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ShotDesk.Core/ShotDesk.Core.csproj" />
+    <Project Path="src/ShotDesk.Platform.Windows/ShotDesk.Platform.Windows.csproj" />
+    <Project Path="src/ShotDesk.Platform.MacOS/ShotDesk.Platform.MacOS.csproj" />
+    <Project Path="src/ShotDesk.App/ShotDesk.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ShotDesk.Core.Tests/ShotDesk.Core.Tests.csproj" />
+  </Folder>
+</Solution>

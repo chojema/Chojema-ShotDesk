@@ -1,0 +1,442 @@
+using SkiaSharp;
+
+namespace ShotDesk.Core.Editor;
+
+/// <summary>
+/// Manages the base image, non-destructive annotation layers, undo/redo history,
+/// and Skia-based flattening/export. Designed to dispose all pixel buffers on close.
+/// </summary>
+public sealed class EditorDocument : IDisposable
+{
+    private sealed record UndoState(SKBitmap? BitmapSnapshot, List<AnnotationItem> Annotations) : IDisposable
+    {
+        public void Dispose() => BitmapSnapshot?.Dispose();
+    }
+
+    private SKBitmap _baseBitmap;
+    private readonly List<AnnotationItem> _annotations = new();
+    private readonly Stack<UndoState> _undoStack = new();
+    private readonly Stack<UndoState> _redoStack = new();
+    private bool _disposed;
+
+    public EditorDocument(SKBitmap baseBitmap)
+    {
+        _baseBitmap = baseBitmap ?? throw new ArgumentNullException(nameof(baseBitmap));
+    }
+
+    public int Width => _baseBitmap.Width;
+    public int Height => _baseBitmap.Height;
+    public SKBitmap BaseBitmap => _baseBitmap;
+    public IReadOnlyList<AnnotationItem> Annotations => _annotations;
+    public bool CanUndo => _undoStack.Count > 0;
+    public bool CanRedo => _redoStack.Count > 0;
+    public int NextStepNumber => _annotations.OfType<StepAnnotation>().Select(s => s.StepNumber).DefaultIfEmpty(0).Max() + 1;
+
+    public void AddAnnotation(AnnotationItem item)
+    {
+        ThrowIfDisposed();
+        PushUndo(includeBitmap: false);
+        _annotations.Add(item);
+        ClearStack(_redoStack);
+    }
+
+    public void RemoveLastAnnotation()
+    {
+        ThrowIfDisposed();
+        if (_annotations.Count == 0) return;
+        PushUndo(includeBitmap: false);
+        _annotations.RemoveAt(_annotations.Count - 1);
+        ClearStack(_redoStack);
+    }
+
+    public void ClearAnnotations()
+    {
+        ThrowIfDisposed();
+        if (_annotations.Count == 0) return;
+        PushUndo(includeBitmap: false);
+        _annotations.Clear();
+        ClearStack(_redoStack);
+    }
+
+    public bool EraseRegionToTransparent(SKRect region)
+    {
+        ThrowIfDisposed();
+        PushUndo(includeBitmap: true);
+        if (!ImageRegionOperations.EraseToTransparent(_baseBitmap, region))
+        {
+            _undoStack.Pop().Dispose();
+            return false;
+        }
+        ClearStack(_redoStack);
+        return true;
+    }
+
+    public bool FillRegionWithColor(SKRect region, SKColor color)
+    {
+        ThrowIfDisposed();
+        PushUndo(includeBitmap: true);
+        if (!ImageRegionOperations.FillWithColor(_baseBitmap, region, color))
+        {
+            _undoStack.Pop().Dispose();
+            return false;
+        }
+        ClearStack(_redoStack);
+        return true;
+    }
+
+    public bool SmartFillRegion(SKRect region)
+    {
+        ThrowIfDisposed();
+        PushUndo(includeBitmap: true);
+        if (!ImageRegionOperations.SmartFill(_baseBitmap, region))
+        {
+            _undoStack.Pop().Dispose();
+            return false;
+        }
+        ClearStack(_redoStack);
+        return true;
+    }
+
+    public bool Undo()
+    {
+        ThrowIfDisposed();
+        if (_undoStack.Count == 0) return false;
+        var state = _undoStack.Pop();
+        _redoStack.Push(new UndoState(state.BitmapSnapshot is not null ? _baseBitmap.Copy() : null, new List<AnnotationItem>(_annotations)));
+        if (state.BitmapSnapshot is not null)
+        {
+            _baseBitmap.Dispose();
+            _baseBitmap = state.BitmapSnapshot;
+        }
+        _annotations.Clear();
+        _annotations.AddRange(state.Annotations);
+        return true;
+    }
+
+    public bool Redo()
+    {
+        ThrowIfDisposed();
+        if (_redoStack.Count == 0) return false;
+        var state = _redoStack.Pop();
+        _undoStack.Push(new UndoState(state.BitmapSnapshot is not null ? _baseBitmap.Copy() : null, new List<AnnotationItem>(_annotations)));
+        if (state.BitmapSnapshot is not null)
+        {
+            _baseBitmap.Dispose();
+            _baseBitmap = state.BitmapSnapshot;
+        }
+        _annotations.Clear();
+        _annotations.AddRange(state.Annotations);
+        return true;
+    }
+
+    public bool Crop(SKRect cropRect)
+    {
+        ThrowIfDisposed();
+        int left = Math.Clamp((int)Math.Floor(cropRect.Left), 0, _baseBitmap.Width);
+        int top = Math.Clamp((int)Math.Floor(cropRect.Top), 0, _baseBitmap.Height);
+        int right = Math.Clamp((int)Math.Ceiling(cropRect.Right), 0, _baseBitmap.Width);
+        int bottom = Math.Clamp((int)Math.Ceiling(cropRect.Bottom), 0, _baseBitmap.Height);
+        int w = right - left;
+        int h = bottom - top;
+        if (w < 4 || h < 4) return false;
+
+        PushUndo(includeBitmap: true);
+
+        var cropped = new SKBitmap(w, h, _baseBitmap.ColorType, _baseBitmap.AlphaType);
+        using (var canvas = new SKCanvas(cropped))
+        {
+            canvas.DrawBitmap(_baseBitmap, new SKRect(left, top, right, bottom), new SKRect(0, 0, w, h));
+        }
+
+        _baseBitmap.Dispose();
+        _baseBitmap = cropped;
+
+        var shifted = _annotations.Select(a => a.Translate(-left, -top)).ToList();
+        _annotations.Clear();
+        _annotations.AddRange(shifted);
+        ClearStack(_redoStack);
+        return true;
+    }
+
+    public bool AutoTrim(int tolerance = 12)
+    {
+        ThrowIfDisposed();
+        var bounds = ImageRegionOperations.FindTrimBounds(_baseBitmap, tolerance);
+        if (bounds is not { } b) return false;
+        return Crop(new SKRect(b.Left, b.Top, b.Right, b.Bottom));
+    }
+
+    public bool Resize(int newWidth, int newHeight)
+    {
+        ThrowIfDisposed();
+        if (newWidth < 4 || newHeight < 4 || (newWidth == _baseBitmap.Width && newHeight == _baseBitmap.Height))
+            return false;
+
+        PushUndo(includeBitmap: true);
+        var resized = ImageRegionOperations.ResizeBitmap(_baseBitmap, newWidth, newHeight);
+        _baseBitmap.Dispose();
+        _baseBitmap = resized;
+        ClearStack(_redoStack);
+        return true;
+    }
+
+    public void ApplyBeautify(int padding = 48, float cornerRadius = 14f)
+    {
+        ThrowIfDisposed();
+        PushUndo(includeBitmap: true);
+        var card = ImageRegionOperations.ApplyBeautifyCard(_baseBitmap, padding, cornerRadius);
+        _baseBitmap.Dispose();
+        _baseBitmap = card;
+        var shifted = _annotations.Select(a => a.Translate(padding, padding)).ToList();
+        _annotations.Clear();
+        _annotations.AddRange(shifted);
+        ClearStack(_redoStack);
+    }
+
+    public SKBitmap RenderFlattened()
+    {
+        ThrowIfDisposed();
+        var output = new SKBitmap(_baseBitmap.Width, _baseBitmap.Height, _baseBitmap.ColorType, _baseBitmap.AlphaType);
+        using var canvas = new SKCanvas(output);
+        canvas.DrawBitmap(_baseBitmap, 0, 0);
+        RenderAnnotations(canvas, _baseBitmap, _annotations);
+        return output;
+    }
+
+    public void SaveToFile(string filePath, SKEncodedImageFormat format, int quality = 92)
+    {
+        ThrowIfDisposed();
+        Directory.CreateDirectory(Path.GetDirectoryName(filePath)!);
+        using var flattened = RenderFlattened();
+        using var image = SKImage.FromBitmap(flattened);
+        using var data = image.Encode(format, quality);
+        using var stream = File.Open(filePath, FileMode.Create, FileAccess.Write, FileShare.None);
+        data.SaveTo(stream);
+    }
+
+    public static void RenderAnnotations(SKCanvas canvas, SKBitmap sourceForBlur, IEnumerable<AnnotationItem> items)
+    {
+        foreach (var item in items)
+        {
+            switch (item)
+            {
+                case ShapeAnnotation shape when shape.Kind == AnnotationTool.Blur:
+                    DrawPixelatedBlur(canvas, sourceForBlur, shape.Rect, shape.BlurPixelSize);
+                    break;
+                case ShapeAnnotation shape when shape.Kind == AnnotationTool.Highlight:
+                    using (var paint = new SKPaint
+                    {
+                        Color = shape.StrokeColor.WithAlpha(90),
+                        Style = SKPaintStyle.Fill,
+                        IsAntialias = true
+                    })
+                    {
+                        canvas.DrawRect(NormalizeRect(shape.Rect), paint);
+                    }
+                    break;
+                case ShapeAnnotation shape:
+                    using (var paint = new SKPaint
+                    {
+                        Color = shape.StrokeColor,
+                        StrokeWidth = shape.StrokeWidth,
+                        Style = shape.Filled ? SKPaintStyle.Fill : SKPaintStyle.Stroke,
+                        IsAntialias = true
+                    })
+                    {
+                        var r = NormalizeRect(shape.Rect);
+                        if (shape.Kind == AnnotationTool.Ellipse)
+                            canvas.DrawOval(r, paint);
+                        else
+                            canvas.DrawRoundRect(r, 4f, 4f, paint);
+                    }
+                    break;
+                case LineAnnotation line:
+                    DrawLineOrArrow(canvas, line);
+                    break;
+                case FreehandAnnotation freehand when freehand.Points.Count > 1:
+                    using (var paint = new SKPaint
+                    {
+                        Color = freehand.StrokeColor,
+                        StrokeWidth = freehand.StrokeWidth,
+                        Style = SKPaintStyle.Stroke,
+                        StrokeCap = SKStrokeCap.Round,
+                        StrokeJoin = SKStrokeJoin.Round,
+                        IsAntialias = true
+                    })
+                    {
+                        using var path = new SKPath();
+                        path.MoveTo(freehand.Points[0]);
+                        for (int i = 1; i < freehand.Points.Count; i++)
+                            path.LineTo(freehand.Points[i]);
+                        canvas.DrawPath(path, paint);
+                    }
+                    break;
+                case TextAnnotation text when !string.IsNullOrWhiteSpace(text.Text):
+                    DrawText(canvas, text);
+                    break;
+                case StepAnnotation step:
+                    DrawStepBadge(canvas, step);
+                    break;
+            }
+        }
+    }
+
+    private static void DrawLineOrArrow(SKCanvas canvas, LineAnnotation line)
+    {
+        using var paint = new SKPaint
+        {
+            Color = line.StrokeColor,
+            StrokeWidth = line.StrokeWidth,
+            Style = SKPaintStyle.Stroke,
+            StrokeCap = SKStrokeCap.Round,
+            IsAntialias = true
+        };
+        canvas.DrawLine(line.Start, line.End, paint);
+
+        if (!line.HasArrowHead) return;
+
+        float dx = line.End.X - line.Start.X;
+        float dy = line.End.Y - line.Start.Y;
+        float len = MathF.Sqrt(dx * dx + dy * dy);
+        if (len < 1f) return;
+
+        float angle = MathF.Atan2(dy, dx);
+        float headLen = Math.Max(12f, line.StrokeWidth * 4f);
+        float spread = 0.45f;
+
+        var p1 = new SKPoint(
+            line.End.X - headLen * MathF.Cos(angle - spread),
+            line.End.Y - headLen * MathF.Sin(angle - spread));
+        var p2 = new SKPoint(
+            line.End.X - headLen * MathF.Cos(angle + spread),
+            line.End.Y - headLen * MathF.Sin(angle + spread));
+
+        using var fillPaint = new SKPaint
+        {
+            Color = line.StrokeColor,
+            Style = SKPaintStyle.Fill,
+            IsAntialias = true
+        };
+        using var headPath = new SKPath();
+        headPath.MoveTo(line.End);
+        headPath.LineTo(p1);
+        headPath.LineTo(p2);
+        headPath.Close();
+        canvas.DrawPath(headPath, fillPaint);
+    }
+
+    private static void DrawText(SKCanvas canvas, TextAnnotation text)
+    {
+        using var font = new SKFont(SKTypeface.Default, text.FontSize);
+        using var textPaint = new SKPaint
+        {
+            Color = text.HasBackgroundPill ? SKColors.White : text.StrokeColor,
+            IsAntialias = true
+        };
+
+        float width = font.MeasureText(text.Text);
+        if (text.HasBackgroundPill)
+        {
+            using var bgPaint = new SKPaint
+            {
+                Color = text.StrokeColor.WithAlpha(230),
+                Style = SKPaintStyle.Fill,
+                IsAntialias = true
+            };
+            var bgRect = SKRect.Create(
+                text.Position.X - 8f,
+                text.Position.Y - text.FontSize - 2f,
+                width + 16f,
+                text.FontSize * 1.35f);
+            canvas.DrawRoundRect(bgRect, 6f, 6f, bgPaint);
+        }
+
+        canvas.DrawText(text.Text, text.Position.X, text.Position.Y, SKTextAlign.Left, font, textPaint);
+    }
+
+    private static void DrawStepBadge(SKCanvas canvas, StepAnnotation step)
+    {
+        using var fill = new SKPaint
+        {
+            Color = step.StrokeColor,
+            Style = SKPaintStyle.Fill,
+            IsAntialias = true
+        };
+        using var border = new SKPaint
+        {
+            Color = SKColors.White,
+            StrokeWidth = 2.5f,
+            Style = SKPaintStyle.Stroke,
+            IsAntialias = true
+        };
+        canvas.DrawCircle(step.Center, step.Radius, fill);
+        canvas.DrawCircle(step.Center, step.Radius, border);
+
+        using var font = new SKFont(SKTypeface.Default, step.Radius * 1.1f);
+        using var numPaint = new SKPaint
+        {
+            Color = SKColors.White,
+            IsAntialias = true
+        };
+        string label = step.StepNumber.ToString();
+        float w = font.MeasureText(label);
+        canvas.DrawText(label, step.Center.X - w / 2f, step.Center.Y + step.Radius * 0.38f, SKTextAlign.Left, font, numPaint);
+    }
+
+    private static void DrawPixelatedBlur(SKCanvas canvas, SKBitmap source, SKRect rect, int blockSize)
+    {
+        var r = NormalizeRect(rect);
+        int left = Math.Clamp((int)r.Left, 0, source.Width);
+        int top = Math.Clamp((int)r.Top, 0, source.Height);
+        int right = Math.Clamp((int)r.Right, 0, source.Width);
+        int bottom = Math.Clamp((int)r.Bottom, 0, source.Height);
+        int w = right - left;
+        int h = bottom - top;
+        if (w <= 0 || h <= 0) return;
+
+        int step = Math.Max(4, blockSize);
+        int downW = Math.Max(1, w / step);
+        int downH = Math.Max(1, h / step);
+
+        using var tiny = new SKBitmap(downW, downH, source.ColorType, source.AlphaType);
+        using (var tinyCanvas = new SKCanvas(tiny))
+        {
+            tinyCanvas.DrawBitmap(source, new SKRect(left, top, right, bottom), new SKRect(0, 0, downW, downH));
+        }
+
+        using var paint = new SKPaint();
+        canvas.DrawBitmap(tiny, new SKRect(0, 0, downW, downH), new SKRect(left, top, right, bottom), paint);
+    }
+
+    private static SKRect NormalizeRect(SKRect r) =>
+        new(Math.Min(r.Left, r.Right), Math.Min(r.Top, r.Bottom), Math.Max(r.Left, r.Right), Math.Max(r.Top, r.Bottom));
+
+    private void PushUndo(bool includeBitmap)
+    {
+        _undoStack.Push(new UndoState(
+            includeBitmap ? _baseBitmap.Copy() : null,
+            new List<AnnotationItem>(_annotations)));
+    }
+
+    private static void ClearStack(Stack<UndoState> stack)
+    {
+        while (stack.Count > 0)
+            stack.Pop().Dispose();
+    }
+
+    private void ThrowIfDisposed()
+    {
+        if (_disposed)
+            throw new ObjectDisposedException(nameof(EditorDocument));
+    }
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        ClearStack(_undoStack);
+        ClearStack(_redoStack);
+        _annotations.Clear();
+        _baseBitmap.Dispose();
+    }
+}
