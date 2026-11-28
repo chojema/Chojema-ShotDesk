@@ -2,6 +2,11 @@
 
 [한국어](CHANGELOG.md)
 
+## [0.1.12] - 2026-11-28
+
+### Added
+- Added `Ctrl (or Cmd on macOS) + Mouse Wheel` canvas zoom and `Ctrl + 0` / `Ctrl + +` / `Ctrl + -` zoom shortcuts in the editor
+
 ## [0.1.11] - 2026-11-28
 
 ### Improved
