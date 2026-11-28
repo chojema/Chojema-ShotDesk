@@ -6,7 +6,7 @@
 
 [한국어](README.md)
 
-**Chojema ShotDesk** is a lightweight, memory-resident screen capture and image annotation application for Windows and macOS. It stays quietly in the system tray (or macOS menu bar) with minimal idle memory usage and provides smart window/element detection, scrolling capture, native OCR, and a built-in SkiaSharp editor.
+**Chojema ShotDesk** is a lightweight, memory-resident screen capture and image annotation application for Windows and macOS. It stays quietly in the system tray (or macOS menu bar) with minimal idle memory usage and provides smart window/element detection, scrolling capture, native OCR, and the standalone **Chojema ShotDesk Editor** bundled in the same package.
 
 ## Key Features
 
@@ -16,13 +16,19 @@
 - **Scrolling Capture & Auto-Stitching**: Automatically scrolls and stitches tall content into a single seamless screenshot on both Windows and macOS.
 - **Native OS OCR**: Extracts text from screen regions or edited images using built-in Windows (`Windows.Media.Ocr`) and macOS (`Vision`) engines with no external dependencies.
 - **Rounded Window Corner Masking**: Handles Windows 11 rounded and asymmetric window corners with alpha transparency, and supports optional shadow exclusion on macOS.
-- **Full-Featured Image Editor**:
+- **Standalone Image Editor (`Chojema ShotDesk Editor`)**:
+  - Included in the unified package alongside `ChojemaShotDesk.exe`, and can also be launched independently via `ChojemaShotDeskEditor.exe`.
+  - Supports opening local image files (`Ctrl+O`), drag-and-drop, and pasting clipboard images (`Ctrl+V`).
+  - On Windows (`Setup.exe`), automatically registers in both the Explorer context menu and **Open with** for supported image formats.
+- **Full-Featured Image Editing & Effects**:
   - Annotations: Arrow, rectangle, ellipse, line, freehand pen, highlighter, pixelate blur, step numbers, text callouts, eyedropper, and stroke widths (S/M/L).
   - Region Editing: Selection marquee with transparent erase (`Delete`), solid color fill, and boundary-interpolated smart fill.
-  - Enhancements: `Auto Trim` for outer margins, one-click `Beautify` card background & shadow, aspect-locked `Resize`, and manual crop.
+  - Sizing & Cropping: 9-anchor `Exact Crop`, manual crop, aspect-locked `Resize`, and `Auto Trim` for outer margins.
+  - Borders & Cutouts: One-click `Beautify` card background & shadow, outer `Border` (custom thickness and color), `Torn Edge` on all or individual sides, and horizontal/vertical `Cutout` with straight, wave, or torn-paper seam styles.
+  - Canvas Navigation: `Ctrl + Mouse Wheel` (`Cmd + Wheel` on macOS) zoom, `Ctrl+0` / `Ctrl++` / `Ctrl+-` shortcuts, and status-bar `100%` / `Fit` view modes.
   - Recent captures history strip and pixel-level Undo/Redo (`Ctrl+Z` / `Ctrl+Y`).
-- **Optional Floating Widget (Windows)**: Toggleable from the tray menu, draggable with saved position, and automatically hidden during fullscreen apps.
-- **Bilingual UI & GUI Settings**: Supports Korean and English with folder picker, format selection (PNG/JPEG/WebP), and customizable hotkeys.
+- **Optional Floating Widget (Windows)**: Toggleable from the tray menu with horizontal/vertical/square layouts, capture delay selector (None / 3s / 5s / 10s), draggable position persistence, and automatic hiding during fullscreen apps.
+- **Bilingual UI & GUI Settings**: Supports Korean and English with launch-at-login toggle, folder picker, format selection (PNG/JPEG/WebP), and customizable hotkeys.
 
 ## Default Shortcuts
 
@@ -32,6 +38,8 @@
 | Capture Full Screen | `Ctrl + PrintScreen` | `Cmd + Shift + 3` |
 | Capture Active Window | `Alt + PrintScreen` | `Cmd + Shift + 5` |
 | Capture OCR Text | `Ctrl + Shift + O` | `Cmd + Shift + O` |
+| Editor Zoom | `Ctrl + Wheel` / `Ctrl + +` / `Ctrl + -` / `Ctrl + 0` | `Cmd + Wheel` / `Cmd + +` / `Cmd + -` / `Cmd + 0` |
+| Open / Paste in Editor | `Ctrl + O` / `Ctrl + V` | `Cmd + O` / `Cmd + V` |
 
 ## Requirements
 
@@ -43,9 +51,11 @@
 ### Windows
 
 ```powershell
-dotnet restore
-dotnet build -c Release
+dotnet restore ChojemaShotDesk.slnx
+dotnet build ChojemaShotDesk.slnx -c Release
 dotnet run --project src/ShotDesk.App/ShotDesk.App.csproj -c Release
+# Launch the standalone editor directly
+dotnet run --project src/ShotDesk.Editor/ShotDesk.Editor.csproj -c Release
 ```
 
 ### macOS
@@ -58,6 +68,10 @@ chmod +x packaging/macos/build-macos-app.sh
 ```
 
 Use `osx-x64` instead of `osx-arm64` for Intel Macs.
+
+## Changelog
+
+See [CHANGELOG.en.md](CHANGELOG.en.md) ([한국어](CHANGELOG.md)) for release notes.
 
 ## License
 

@@ -6,7 +6,7 @@
 
 [English](README.en.md)
 
-**Chojema ShotDesk**는 Windows와 macOS를 지원하는 경량 상주형 화면 캡처 및 이미지 편집 애플리케이션입니다. 시스템 트레이(macOS 상단 메뉴바)에 낮은 메모리 점유율로 상주하면서 단축키 한 번으로 창·UI 요소·스크롤 영역·텍스트(OCR)를 캡처하고, 즉시 주석·편집·내보내기를 수행할 수 있습니다.
+**Chojema ShotDesk**는 Windows와 macOS를 지원하는 경량 상주형 화면 캡처 및 이미지 편집 애플리케이션입니다. 시스템 트레이(macOS 상단 메뉴바)에 낮은 메모리 점유율로 상주하면서 단축키 한 번으로 창·UI 요소·스크롤 영역·텍스트(OCR)를 캡처할 수 있으며, 통합 포함된 독자 이미지 편집기 **Chojema ShotDesk Editor**로 로컬 이미지나 클립보드 이미지도 바로 열어 편집·내보내기를 수행할 수 있습니다.
 
 ## 주요 기능
 
@@ -16,13 +16,19 @@
 - **스크롤 캡처 및 자동 스티칭**: 긴 문서나 웹 페이지의 스크롤 영역을 연속 캡처해 자동으로 이어 붙입니다.
 - **OS 네이티브 OCR**: 별도 외부 엔진 설치 없이 Windows(`Windows.Media.Ocr`) 및 macOS(`Vision`) 기본 엔진으로 화면이나 편집 중인 이미지에서 텍스트를 추출합니다.
 - **둥근 창 모서리 대응**: Windows 11의 둥근 모서리 및 상·하단 비대칭 모서리를 투명 알파로 마스킹하고, macOS 그림자 포함/제외 옵션을 지원합니다.
-- **강력한 이미지 편집기**:
+- **독자 실행형 이미지 편집기 (`Chojema ShotDesk Editor`)**:
+  - 캡처 앱(`ChojemaShotDesk.exe`)과 함께 단일 패키지로 제공되며, 편집기(`ChojemaShotDeskEditor.exe`)만 단독 실행할 수 있습니다.
+  - 파일 열기(`Ctrl+O`), 파일 드래그 앤 드롭, 클립보드 이미지 붙여넣기(`Ctrl+V`)를 지원합니다.
+  - Windows 설치(`Setup.exe`) 시 탐색기 이미지 우클릭 컨텍스트 메뉴와 **연결 프로그램(Open with)** 목록에 자동 등록됩니다.
+- **강력한 이미지 편집 및 효과**:
   - 주석 도구: 화살표, 사각형, 원형, 선, 자유선, 형광펜, 모자이크(블러), 단계 번호 배지, 텍스트, 스포이드, 선 굵기(S/M/L)
   - 영역 편집: 선택 마퀴 후 투명 삭제(`Delete`), 색상 채우기, 스마트 채우기(주변 경계 보간·확산)
-  - 보정·스타일: 외곽 여백 `자동 트림`, 원클릭 `카드 배경`(그라데이션 패딩·둥근 모서리·그림자), 비율 유지 `크기 조절`, 수동 자르기
+  - 크기·자르기: 9방향 기준점 지정 `정밀 자르기`, 수동 자르기, 비율 유지 `크기 조절`, 외곽 여백 `자동 트림`
+  - 테두리·효과: 원클릭 `카드 배경`(그라데이션 패딩·둥근 모서리·그림자), 외곽 `테두리`(두께·색상 지정), 전체 또는 상·하·좌·우 변 선택 `찢김 효과`, 가로/세로 `중간 잘라내기`(직선·곡선·종이 찢김 이음매 선택)
+  - 캔버스 보기: `Ctrl(macOS는 Cmd) + 마우스 휠` 확대·축소, `Ctrl+0` / `Ctrl++` / `Ctrl+-` 단축키, 하단 상태 바 `원본 100%`·`창 맞춤` 보기
   - 최근 캡처 히스토리 바 및 픽셀 단위 실행 취소/다시 실행(`Ctrl+Z` / `Ctrl+Y`)
-- **선택형 플로팅 위젯 (Windows)**: 기본 트레이 상주 외에 필요 시 트레이 메뉴에서 플로팅 캡처 위젯을 켜고 끌 수 있으며, 전체 화면 앱 실행 시 자동으로 숨겨집니다.
-- **다국어 및 GUI 설정**: 한국어와 영어를 지원하며, 저장 폴더 찾아보기·기본 포맷(PNG/JPEG/WebP)·단축키를 설정 창에서 바로 변경할 수 있습니다.
+- **선택형 플로팅 위젯 (Windows)**: 트레이 메뉴에서 플로팅 캡처 위젯을 켜고 끌 수 있으며, 가로형·세로형·정사각형 모양 선택, 캡처 지연(없음/3초/5초/10초) 드롭다운, 전체 화면 앱 실행 시 자동 숨김을 지원합니다.
+- **다국어 및 GUI 설정**: 한국어와 영어를 지원하며, 시스템 로그인 시 자동 시작, 저장 폴더 찾아보기, 기본 포맷(PNG/JPEG/WebP), 단축키를 설정 창에서 바로 변경할 수 있습니다.
 
 ## 기본 단축키
 
@@ -32,6 +38,8 @@
 | 전체 화면 캡처 | `Ctrl + PrintScreen` | `Cmd + Shift + 3` |
 | 활성 창 캡처 | `Alt + PrintScreen` | `Cmd + Shift + 5` |
 | OCR 텍스트 캡처 | `Ctrl + Shift + O` | `Cmd + Shift + O` |
+| 편집기 확대·축소 | `Ctrl + 휠` / `Ctrl + +` / `Ctrl + -` / `Ctrl + 0` | `Cmd + 휠` / `Cmd + +` / `Cmd + -` / `Cmd + 0` |
+| 편집기 열기·붙여넣기 | `Ctrl + O` / `Ctrl + V` | `Cmd + O` / `Cmd + V` |
 
 ## 요구 사항
 
@@ -43,9 +51,11 @@
 ### Windows
 
 ```powershell
-dotnet restore
-dotnet build -c Release
+dotnet restore ChojemaShotDesk.slnx
+dotnet build ChojemaShotDesk.slnx -c Release
 dotnet run --project src/ShotDesk.App/ShotDesk.App.csproj -c Release
+# 독자 편집기만 단독 실행할 경우
+dotnet run --project src/ShotDesk.Editor/ShotDesk.Editor.csproj -c Release
 ```
 
 ### macOS
@@ -58,6 +68,10 @@ chmod +x packaging/macos/build-macos-app.sh
 ```
 
 Intel Mac의 경우 `osx-arm64` 대신 `osx-x64`를 지정합니다.
+
+## 변경 이력
+
+자세한 버전별 변경 사항은 [CHANGELOG.md](CHANGELOG.md) ([English](CHANGELOG.en.md))에서 확인할 수 있습니다.
 
 ## 라이선스
 
