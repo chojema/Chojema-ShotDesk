@@ -110,6 +110,83 @@ public sealed class WindowsClipboardService : IClipboardService
         }
     }
 
+    public unsafe Task<SKBitmap?> GetImageAsync(CancellationToken ct = default)
+    {
+        if (!OpenClipboard(IntPtr.Zero))
+            return Task.FromResult<SKBitmap?>(null);
+
+        try
+        {
+            uint cfPng = RegisterClipboardFormat("PNG");
+            if (cfPng != 0 && IsClipboardFormatAvailable(cfPng))
+            {
+                IntPtr hPng = GetClipboardData(cfPng);
+                if (hPng != IntPtr.Zero)
+                {
+                    nuint size = GlobalSize(hPng);
+                    IntPtr ptr = GlobalLock(hPng);
+                    if (ptr != IntPtr.Zero && size > 0)
+                    {
+                        try
+                        {
+                            byte[] bytes = new byte[(int)size];
+                            Marshal.Copy(ptr, bytes, 0, bytes.Length);
+                            var decoded = SKBitmap.Decode(bytes);
+                            if (decoded is not null)
+                                return Task.FromResult<SKBitmap?>(decoded);
+                        }
+                        finally
+                        {
+                            GlobalUnlock(hPng);
+                        }
+                    }
+                }
+            }
+
+            if (IsClipboardFormatAvailable(CF_DIB))
+            {
+                IntPtr hDib = GetClipboardData(CF_DIB);
+                if (hDib != IntPtr.Zero)
+                {
+                    IntPtr ptr = GlobalLock(hDib);
+                    if (ptr != IntPtr.Zero)
+                    {
+                        try
+                        {
+                            var header = Marshal.PtrToStructure<BITMAPINFOHEADER>(ptr);
+                            if (header.biBitCount == 32 && header.biWidth > 0 && header.biHeight != 0)
+                            {
+                                int w = header.biWidth;
+                                int h = Math.Abs(header.biHeight);
+                                bool topDown = header.biHeight < 0;
+                                byte* srcBase = (byte*)ptr.ToPointer() + header.biSize;
+                                var bmp = new SKBitmap(w, h, SKColorType.Bgra8888, SKAlphaType.Premul);
+                                byte* dstBase = (byte*)bmp.GetPixels().ToPointer();
+                                int rowBytes = w * 4;
+                                for (int y = 0; y < h; y++)
+                                {
+                                    int srcY = topDown ? y : (h - 1 - y);
+                                    Buffer.MemoryCopy(srcBase + srcY * rowBytes, dstBase + y * rowBytes, rowBytes, rowBytes);
+                                }
+                                return Task.FromResult<SKBitmap?>(bmp);
+                            }
+                        }
+                        finally
+                        {
+                            GlobalUnlock(hDib);
+                        }
+                    }
+                }
+            }
+
+            return Task.FromResult<SKBitmap?>(null);
+        }
+        finally
+        {
+            CloseClipboard();
+        }
+    }
+
     public unsafe Task<bool> CopyTextAsync(string text, CancellationToken ct = default)
     {
         if (string.IsNullOrEmpty(text))
@@ -182,8 +259,11 @@ public sealed class WindowsClipboardService : IClipboardService
     [DllImport("user32.dll")] private static extern bool OpenClipboard(IntPtr hWndNewOwner);
     [DllImport("user32.dll")] private static extern bool CloseClipboard();
     [DllImport("user32.dll")] private static extern bool EmptyClipboard();
+    [DllImport("user32.dll")] private static extern bool IsClipboardFormatAvailable(uint format);
+    [DllImport("user32.dll")] private static extern IntPtr GetClipboardData(uint uFormat);
     [DllImport("user32.dll")] private static extern IntPtr SetClipboardData(uint uFormat, IntPtr hMem);
     [DllImport("kernel32.dll")] private static extern IntPtr GlobalAlloc(uint uFlags, nuint dwBytes);
+    [DllImport("kernel32.dll")] private static extern nuint GlobalSize(IntPtr hMem);
     [DllImport("kernel32.dll")] private static extern IntPtr GlobalLock(IntPtr hMem);
     [DllImport("kernel32.dll")] private static extern bool GlobalUnlock(IntPtr hMem);
     [DllImport("kernel32.dll")] private static extern IntPtr GlobalFree(IntPtr hMem);

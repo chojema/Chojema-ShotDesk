@@ -33,6 +33,7 @@ public interface IGlobalHotkeyService : IDisposable
 public interface IClipboardService
 {
     Task<bool> CopyImageAsync(SKBitmap bitmap, CancellationToken ct = default);
+    Task<SKBitmap?> GetImageAsync(CancellationToken ct = default);
     Task<bool> CopyTextAsync(string text, CancellationToken ct = default);
 }
 

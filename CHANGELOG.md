@@ -2,6 +2,13 @@
 
 [English](CHANGELOG.en.md)
 
+## [0.1.8] - 2026-11-28
+
+### 추가됨
+- 독자 이미지 편집기 실행 앱 `ShotDeskEditor` 추가(명령줄 파일 인자, 파일 열기, 드래그 앤 드롭, 클립보드 이미지 붙여넣기 `Ctrl+V` 지원)
+- 기존 편집기에도 로컬 이미지 파일 열기(`Ctrl+O`), 드래그 앤 드롭 및 클립보드 이미지 붙여넣기(`Ctrl+V`) 지원
+- 통합 설치 시 `ChojemaShotDesk`와 `ShotDeskEditor`를 함께 설치하며 Windows 탐색기 이미지 우클릭 컨텍스트 메뉴(`ShotDesk Editor로 편집`) 등록 지원
+
 ## [0.1.7] - 2026-11-28
 
 ### 추가됨

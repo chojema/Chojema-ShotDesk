@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>ShotDesk.App</RootNamespace>
+    <AssemblyName>ShotDeskEditor</AssemblyName>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <ApplicationManifest>..\ShotDesk.App\app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\ShotDesk.App\Assets\shotdesk.ico</ApplicationIcon>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('Windows'))">
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="..\ShotDesk.App\Assets\**" Link="Assets\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\ShotDesk.App\Controls\SkiaEditorCanvas.cs" Link="Controls\SkiaEditorCanvas.cs" />
+    <AvaloniaXaml Include="..\ShotDesk.App\Views\EditorWindow.axaml" Link="Views\EditorWindow.axaml" />
+    <Compile Include="..\ShotDesk.App\Views\EditorWindow.axaml.cs" Link="Views\EditorWindow.axaml.cs" />
+    <AvaloniaXaml Include="..\ShotDesk.App\Views\AnchorCropWindow.axaml" Link="Views\AnchorCropWindow.axaml" />
+    <Compile Include="..\ShotDesk.App\Views\AnchorCropWindow.axaml.cs" Link="Views\AnchorCropWindow.axaml.cs" />
+    <AvaloniaXaml Include="..\ShotDesk.App\Views\ConfirmSaveWindow.axaml" Link="Views\ConfirmSaveWindow.axaml" />
+    <Compile Include="..\ShotDesk.App\Views\ConfirmSaveWindow.axaml.cs" Link="Views\ConfirmSaveWindow.axaml.cs" />
+    <AvaloniaXaml Include="..\ShotDesk.App\Views\OcrResultWindow.axaml" Link="Views\OcrResultWindow.axaml" />
+    <Compile Include="..\ShotDesk.App\Views\OcrResultWindow.axaml.cs" Link="Views\OcrResultWindow.axaml.cs" />
+    <AvaloniaXaml Include="..\ShotDesk.App\Views\ResizePromptWindow.axaml" Link="Views\ResizePromptWindow.axaml" />
+    <Compile Include="..\ShotDesk.App\Views\ResizePromptWindow.axaml.cs" Link="Views\ResizePromptWindow.axaml.cs" />
+    <AvaloniaXaml Include="..\ShotDesk.App\Views\SettingsWindow.axaml" Link="Views\SettingsWindow.axaml" />
+    <Compile Include="..\ShotDesk.App\Views\SettingsWindow.axaml.cs" Link="Views\SettingsWindow.axaml.cs" />
+    <AvaloniaXaml Include="..\ShotDesk.App\Views\TextPromptWindow.axaml" Link="Views\TextPromptWindow.axaml" />
+    <Compile Include="..\ShotDesk.App\Views\TextPromptWindow.axaml.cs" Link="Views\TextPromptWindow.axaml.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.2.5" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.2.5" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.2.5" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.2.5" />
+    <PackageReference Include="SkiaSharp" Version="3.116.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ShotDesk.Core\ShotDesk.Core.csproj" />
+    <ProjectReference Include="..\ShotDesk.Platform.MacOS\ShotDesk.Platform.MacOS.csproj" />
+    <ProjectReference Include="..\ShotDesk.Platform.Windows\ShotDesk.Platform.Windows.csproj" Condition="$([MSBuild]::IsOSPlatform('Windows'))" />
+  </ItemGroup>
+</Project>

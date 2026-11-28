@@ -69,6 +69,8 @@ public sealed class LocalizedStrings
     public string ActionCopy => IsKorean ? "클립보드 복사" : "Copy";
     public string ActionSave => IsKorean ? "저장" : "Save";
     public string ActionSaveAs => IsKorean ? "다른 이름으로 저장" : "Save As";
+    public string ActionOpenFile => IsKorean ? "열기" : "Open";
+    public string ActionPaste => IsKorean ? "붙여넣기" : "Paste";
     public string ActionNewCapture => IsKorean ? "새 캡처" : "New Capture";
     public string ActionEraseTransparent => IsKorean ? "투명 삭제" : "Erase Transparent";
     public string ActionFillColor => IsKorean ? "색상 채우기" : "Fill Color";

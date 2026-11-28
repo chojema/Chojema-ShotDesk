@@ -2,6 +2,13 @@
 
 [한국어](CHANGELOG.md)
 
+## [0.1.8] - 2026-11-28
+
+### Added
+- Added standalone image editor executable `ShotDeskEditor` (supports command-line file opening, file picker, drag-and-drop, and clipboard image paste `Ctrl+V`)
+- Added local image file open (`Ctrl+O`), drag-and-drop, and clipboard image paste (`Ctrl+V`) to the built-in editor
+- Bundled `ChojemaShotDesk` and `ShotDeskEditor` in the installer with Windows Explorer image context-menu integration (`Edit with ShotDesk Editor`)
+
 ## [0.1.7] - 2026-11-28
 
 ### Added
