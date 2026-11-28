@@ -2,6 +2,12 @@
 
 [한국어](CHANGELOG.md)
 
+## [0.1.6] - 2026-11-28
+
+### Added
+- Added zoom (`-` / `+`), default `100%` original size view, and `Fit` to canvas window size controls in the editor status bar
+- Added Launch at Login (auto-start) option in Settings (General tab) for Windows and macOS
+
 ## [0.1.5] - 2026-11-28
 
 ### Changed

@@ -78,6 +78,8 @@ public sealed class LocalizedStrings
     public string ActionResize => IsKorean ? "크기 조절" : "Resize";
     public string ActionOcr => IsKorean ? "OCR 추출" : "OCR Text";
     public string ActionBrowse => IsKorean ? "찾아보기..." : "Browse...";
+    public string ActionZoomFit => IsKorean ? "창 맞춤" : "Fit";
+    public string ActionZoomActual => IsKorean ? "원본 100%" : "100%";
     public string OcrTitle => IsKorean ? "OCR 텍스트 추출 결과" : "OCR Extracted Text";
     public string OcrEmpty => IsKorean ? "인식된 텍스트가 없습니다." : "No text recognized.";
     public string HistoryLabel => IsKorean ? "최근 캡처" : "Recent";

@@ -32,6 +32,7 @@ public sealed class AppSettings
     public bool CopyToClipboardAfterCapture { get; set; } = true;
     public bool OpenEditorAfterCapture { get; set; } = true;
     public bool ShowNotificationAfterCapture { get; set; } = true;
+    public bool LaunchAtStartup { get; set; } = false;
     public bool CaptureWindowRoundedCorners { get; set; } = true;
     public bool CaptureWindowIncludeShadow { get; set; } = false;
     public int CaptureDelaySeconds { get; set; } = 0;

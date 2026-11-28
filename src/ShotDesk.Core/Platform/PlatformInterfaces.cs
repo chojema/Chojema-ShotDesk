@@ -46,6 +46,11 @@ public interface IScrollCaptureService
     Task<CaptureResult?> CaptureScrollingRegionAsync(PixelRect region, int maxFrames = 10, CancellationToken ct = default);
 }
 
+public interface IStartupService
+{
+    void SetEnabled(bool enabled);
+}
+
 public interface ISingleInstanceGuard : IDisposable
 {
     bool IsPrimaryInstance { get; }
