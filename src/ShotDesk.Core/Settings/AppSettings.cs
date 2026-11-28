@@ -29,6 +29,7 @@ public sealed class AppSettings
     public bool CaptureWindowIncludeShadow { get; set; } = false;
     public int CaptureDelaySeconds { get; set; } = 0;
     public bool EnableFloatingWidget { get; set; } = false;
+    public bool FloatingWidgetTopmost { get; set; } = false;
     public bool AutoHideFloatingWidgetInFullscreen { get; set; } = true;
     public int? FloatingWidgetX { get; set; }
     public int? FloatingWidgetY { get; set; }

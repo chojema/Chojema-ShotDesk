@@ -2,6 +2,11 @@
 
 [한국어](CHANGELOG.md)
 
+## [0.1.3] - 2026-11-28
+
+### Changed
+- Changed floating capture widget default so it is not always on top, and added a Settings option to toggle always-on-top behavior
+
 ## [0.1.2] - 2026-11-28
 
 ### Added
