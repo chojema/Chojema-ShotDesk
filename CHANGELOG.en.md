@@ -2,6 +2,11 @@
 
 [한국어](CHANGELOG.md)
 
+## [0.1.5] - 2026-11-28
+
+### Changed
+- Added a studio gradient, subtle dot-grid backdrop, and crisp outer frame to the editor canvas viewport so solid white or black captures remain clearly distinguishable
+
 ## [0.1.4] - 2026-11-28
 
 ### Changed
