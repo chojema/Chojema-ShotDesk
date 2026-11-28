@@ -2,6 +2,11 @@
 
 [한국어](CHANGELOG.md)
 
+## [0.1.11] - 2026-11-28
+
+### Improved
+- Registered `Chojema ShotDesk Editor` in Windows `Applications`, `ProgID`, and per-extension `OpenWithProgids` with `SHChangeNotify` so it appears immediately in both Explorer right-click and "Open with" menus
+
 ## [0.1.10] - 2026-11-28
 
 ### Changed

@@ -2,6 +2,11 @@
 
 [English](CHANGELOG.en.md)
 
+## [0.1.11] - 2026-11-28
+
+### 개선됨
+- Windows 설치 시 `Chojema ShotDesk Editor`가 탐색기 우클릭 메뉴뿐 아니라 **연결 프로그램(Open with)** 목록에도 즉시 나타나도록 `Applications`, `ProgID`, 확장자별 `OpenWithProgids` 등록 및 셸 갱신 알림(`SHChangeNotify`) 추가
+
 ## [0.1.10] - 2026-11-28
 
 ### 변경됨
