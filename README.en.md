@@ -55,11 +55,6 @@ chmod +x packaging/macos/build-macos-app.sh
 
 Use `osx-x64` instead of `osx-arm64` for Intel Macs.
 
-## Release Notes
-
-- [Changelog (English)](CHANGELOG.en.md)
-- [변경 이력 (한국어)](CHANGELOG.md)
-
 ## License
 
 [MIT License](LICENSE) © Chojema

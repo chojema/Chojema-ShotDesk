@@ -55,11 +55,6 @@ chmod +x packaging/macos/build-macos-app.sh
 
 Intel Mac의 경우 `osx-arm64` 대신 `osx-x64`를 지정합니다.
 
-## 릴리스 노트
-
-- [변경 이력 (한국어)](CHANGELOG.md)
-- [Changelog (English)](CHANGELOG.en.md)
-
 ## 라이선스
 
 [MIT License](LICENSE) © Chojema
