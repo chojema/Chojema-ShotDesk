@@ -26,7 +26,13 @@ public sealed class LocalizedStrings
     public string TrayOpenCaptureFolder => IsKorean ? "저장 폴더 열기" : "Open Capture Folder";
     public string TrayToggleWidget => IsKorean ? "플로팅 캡처 위젯 표시" : "Show Floating Capture Widget";
     public string TraySettings => IsKorean ? "설정" : "Settings";
+    public string TrayAbout => IsKorean ? "정보" : "About";
     public string TrayExit => IsKorean ? "종료" : "Exit";
+
+    public string SettingsTabGeneral => IsKorean ? "일반" : "General";
+    public string SettingsTabCapture => IsKorean ? "캡처 · 위젯" : "Capture & Widget";
+    public string SettingsTabHotkeys => IsKorean ? "단축키" : "Hotkeys";
+    public string SettingsTabAbout => IsKorean ? "정보" : "About";
 
     public string WidgetFull => IsKorean ? "전체" : "Full";
     public string WidgetWindow => IsKorean ? "창" : "Window";

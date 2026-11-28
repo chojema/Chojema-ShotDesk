@@ -2,6 +2,12 @@
 
 [한국어](CHANGELOG.md)
 
+## [0.1.1] - 2026-11-28
+
+### Changed
+- Redesigned the Settings window with left sidebar navigation, card layout, and a fixed bottom Save/Cancel footer
+- Fixed standalone Settings dialog opened from the tray menu so floating widget and hotkey changes apply immediately on save
+
 ## [0.1.0] - 2026-11-28
 
 ### Added
