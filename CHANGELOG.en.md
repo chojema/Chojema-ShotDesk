@@ -2,6 +2,17 @@
 
 [한국어](CHANGELOG.md)
 
+## [0.1.15] - 2026-11-28
+
+### Improved
+- Added tooltips with keyboard shortcuts to editor buttons (Open, Paste, Undo/Redo, Copy, Save, Zoom), plus tooltips and screen reader names for stroke widths and colour swatches
+- Dialogs (Border, Torn Edge, Resize, Exact Crop, Cutout, Save confirmation, OCR result) and Settings now accept `Enter` to confirm and `Esc` to cancel
+- Dialogs size their height to content so text no longer clips across languages or display scaling, with unified margins, headers, and buttons
+- The capture app and standalone editor now share a single style file
+
+### Fixed
+- The `*.app/` rule in `.gitignore` excluded the `src/ShotDesk.App/` source; the repository now builds the full app on its own
+
 ## [0.1.14] - 2026-11-28
 
 ### Improved
