@@ -235,4 +235,30 @@ public class EditorDocumentTests
         Assert.Equal(300, doc.Height);
         Assert.Equal(SKColors.Red, doc.BaseBitmap.GetPixel(10, 10));
     }
+
+    [Fact]
+    public void AddBorderTornEdgeAndCutout_TransformBitmapAndSupportUndo()
+    {
+        using var bmp = new SKBitmap(200, 160, SKColorType.Bgra8888, SKAlphaType.Premul);
+        using (var canvas = new SKCanvas(bmp))
+        {
+            canvas.Clear(SKColors.Navy);
+        }
+        using var doc = new EditorDocument(bmp);
+
+        Assert.True(doc.AddBorder(10, SKColors.Red));
+        Assert.Equal(220, doc.Width);
+        Assert.Equal(180, doc.Height);
+        Assert.Equal(SKColors.Red, doc.BaseBitmap.GetPixel(2, 2));
+
+        Assert.True(doc.CutoutStrip(CutoutDirection.Horizontal, 60, 100, CutoutSeamStyle.Wave));
+        Assert.Equal(220, doc.Width);
+        Assert.Equal(140, doc.Height);
+
+        Assert.True(doc.ApplyTornEdge(TornEdgeSides.Bottom, depth: 12));
+        Assert.True(doc.Undo());
+        Assert.True(doc.Undo());
+        Assert.Equal(220, doc.Width);
+        Assert.Equal(180, doc.Height);
+    }
 }

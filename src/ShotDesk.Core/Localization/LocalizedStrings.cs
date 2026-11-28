@@ -79,6 +79,9 @@ public sealed class LocalizedStrings
     public string ActionBeautify => IsKorean ? "카드 배경" : "Beautify";
     public string ActionResize => IsKorean ? "크기 조절" : "Resize";
     public string ActionExactCrop => IsKorean ? "정밀 자르기" : "Exact Crop";
+    public string ActionBorder => IsKorean ? "테두리" : "Border";
+    public string ActionTornEdge => IsKorean ? "찢김 효과" : "Torn Edge";
+    public string ActionCutout => IsKorean ? "중간 잘라내기" : "Cutout";
     public string ActionOcr => IsKorean ? "OCR 추출" : "OCR Text";
     public string ActionBrowse => IsKorean ? "찾아보기..." : "Browse...";
     public string ActionZoomFit => IsKorean ? "창 맞춤" : "Fit";

@@ -23,6 +23,12 @@
     <Compile Include="..\ShotDesk.App\Views\EditorWindow.axaml.cs" Link="Views\EditorWindow.axaml.cs" />
     <AvaloniaXaml Include="..\ShotDesk.App\Views\AnchorCropWindow.axaml" Link="Views\AnchorCropWindow.axaml" />
     <Compile Include="..\ShotDesk.App\Views\AnchorCropWindow.axaml.cs" Link="Views\AnchorCropWindow.axaml.cs" />
+    <AvaloniaXaml Include="..\ShotDesk.App\Views\BorderPromptWindow.axaml" Link="Views\BorderPromptWindow.axaml" />
+    <Compile Include="..\ShotDesk.App\Views\BorderPromptWindow.axaml.cs" Link="Views\BorderPromptWindow.axaml.cs" />
+    <AvaloniaXaml Include="..\ShotDesk.App\Views\CutoutWindow.axaml" Link="Views\CutoutWindow.axaml" />
+    <Compile Include="..\ShotDesk.App\Views\CutoutWindow.axaml.cs" Link="Views\CutoutWindow.axaml.cs" />
+    <AvaloniaXaml Include="..\ShotDesk.App\Views\TornEdgeWindow.axaml" Link="Views\TornEdgeWindow.axaml" />
+    <Compile Include="..\ShotDesk.App\Views\TornEdgeWindow.axaml.cs" Link="Views\TornEdgeWindow.axaml.cs" />
     <AvaloniaXaml Include="..\ShotDesk.App\Views\ConfirmSaveWindow.axaml" Link="Views\ConfirmSaveWindow.axaml" />
     <Compile Include="..\ShotDesk.App\Views\ConfirmSaveWindow.axaml.cs" Link="Views\ConfirmSaveWindow.axaml.cs" />
     <AvaloniaXaml Include="..\ShotDesk.App\Views\OcrResultWindow.axaml" Link="Views\OcrResultWindow.axaml" />

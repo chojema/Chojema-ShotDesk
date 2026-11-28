@@ -376,4 +376,266 @@ public static class ImageRegionOperations
 
         return output;
     }
+
+    public static SKBitmap AddOuterBorder(SKBitmap source, int thickness, SKColor color)
+    {
+        int t = Math.Max(1, thickness);
+        int outW = source.Width + t * 2;
+        int outH = source.Height + t * 2;
+        var output = new SKBitmap(outW, outH, SKColorType.Bgra8888, SKAlphaType.Premul);
+        using var canvas = new SKCanvas(output);
+        canvas.Clear(color);
+        canvas.DrawBitmap(source, t, t);
+        return output;
+    }
+
+    public static SKBitmap ApplyTornEdges(SKBitmap source, TornEdgeSides sides, int depth = 10)
+    {
+        int w = source.Width;
+        int h = source.Height;
+        int d = Math.Clamp(depth, 4, Math.Max(4, Math.Min(w, h) / 6));
+        var rng = new Random(42);
+
+        var output = new SKBitmap(w, h, SKColorType.Bgra8888, SKAlphaType.Premul);
+        using var canvas = new SKCanvas(output);
+        canvas.Clear(SKColors.Transparent);
+
+        using var clipPath = BuildTornPath(w, h, sides, d, rng);
+        canvas.Save();
+        canvas.ClipPath(clipPath, SKClipOperation.Intersect, antialias: true);
+        canvas.DrawBitmap(source, 0, 0);
+        canvas.Restore();
+
+        // Subtle paper-edge rim for crisp definition on light/dark backgrounds
+        using var edgePaint = new SKPaint
+        {
+            Color = new SKColor(148, 163, 184, 150),
+            StrokeWidth = 1.2f,
+            Style = SKPaintStyle.Stroke,
+            IsAntialias = true
+        };
+        canvas.DrawPath(clipPath, edgePaint);
+        return output;
+    }
+
+    private static SKPath BuildTornPath(int w, int h, TornEdgeSides sides, int d, Random rng)
+    {
+        var path = new SKPath();
+        const int step = 10;
+
+        path.MoveTo(0, sides.HasFlag(TornEdgeSides.Top) ? d * 0.5f : 0);
+
+        // Top edge (left -> right)
+        if (sides.HasFlag(TornEdgeSides.Top))
+        {
+            for (int x = step; x < w; x += step)
+                path.LineTo(x, (float)(rng.NextDouble() * d));
+            path.LineTo(w, d * 0.5f);
+        }
+        else
+        {
+            path.LineTo(w, 0);
+        }
+
+        // Right edge (top -> bottom)
+        if (sides.HasFlag(TornEdgeSides.Right))
+        {
+            for (int y = step; y < h; y += step)
+                path.LineTo(w - (float)(rng.NextDouble() * d), y);
+            path.LineTo(w - d * 0.5f, h);
+        }
+        else
+        {
+            path.LineTo(w, h);
+        }
+
+        // Bottom edge (right -> left)
+        if (sides.HasFlag(TornEdgeSides.Bottom))
+        {
+            for (int x = w - step; x > 0; x -= step)
+                path.LineTo(x, h - (float)(rng.NextDouble() * d));
+            path.LineTo(0, h - d * 0.5f);
+        }
+        else
+        {
+            path.LineTo(0, h);
+        }
+
+        // Left edge (bottom -> top)
+        if (sides.HasFlag(TornEdgeSides.Left))
+        {
+            for (int y = h - step; y > 0; y -= step)
+                path.LineTo((float)(rng.NextDouble() * d), y);
+        }
+
+        path.Close();
+        return path;
+    }
+
+    public static SKBitmap? CutoutAndJoin(
+        SKBitmap source,
+        CutoutDirection direction,
+        int start,
+        int end,
+        CutoutSeamStyle seamStyle)
+    {
+        int w = source.Width;
+        int h = source.Height;
+        int s = Math.Min(start, end);
+        int e = Math.Max(start, end);
+
+        if (direction == CutoutDirection.Horizontal)
+        {
+            s = Math.Clamp(s, 1, h - 2);
+            e = Math.Clamp(e, s + 2, h - 1);
+            int removed = e - s;
+            int outH = h - removed;
+            if (outH < 8) return null;
+
+            const int seamGap = 6;
+            var output = new SKBitmap(w, outH, SKColorType.Bgra8888, SKAlphaType.Premul);
+            using var canvas = new SKCanvas(output);
+            canvas.Clear(SKColors.Transparent);
+
+            canvas.DrawBitmap(source, new SKRect(0, 0, w, s), new SKRect(0, 0, w, s));
+            canvas.DrawBitmap(source, new SKRect(0, e, w, h), new SKRect(0, s, w, outH));
+
+            DrawHorizontalSeam(canvas, w, s, seamGap, seamStyle);
+            return output;
+        }
+        else
+        {
+            s = Math.Clamp(s, 1, w - 2);
+            e = Math.Clamp(e, s + 2, w - 1);
+            int removed = e - s;
+            int outW = w - removed;
+            if (outW < 8) return null;
+
+            const int seamGap = 6;
+            var output = new SKBitmap(outW, h, SKColorType.Bgra8888, SKAlphaType.Premul);
+            using var canvas = new SKCanvas(output);
+            canvas.Clear(SKColors.Transparent);
+
+            canvas.DrawBitmap(source, new SKRect(0, 0, s, h), new SKRect(0, 0, s, h));
+            canvas.DrawBitmap(source, new SKRect(e, 0, w, h), new SKRect(s, 0, outW, h));
+
+            DrawVerticalSeam(canvas, h, s, seamGap, seamStyle);
+            return output;
+        }
+    }
+
+    private static void DrawHorizontalSeam(SKCanvas canvas, int width, float y, int gap, CutoutSeamStyle style)
+    {
+        using var gapPaint = new SKPaint { Color = SKColors.White, Style = SKPaintStyle.Fill };
+        using var linePaint = new SKPaint
+        {
+            Color = new SKColor(100, 116, 139),
+            StrokeWidth = 1.6f,
+            Style = SKPaintStyle.Stroke,
+            IsAntialias = true
+        };
+
+        if (style == CutoutSeamStyle.Straight)
+        {
+            canvas.DrawRect(0, y - 1.5f, width, 3f, gapPaint);
+            canvas.DrawLine(0, y - 1.5f, width, y - 1.5f, linePaint);
+            canvas.DrawLine(0, y + 1.5f, width, y + 1.5f, linePaint);
+            return;
+        }
+
+        using var topEdge = new SKPath();
+        using var botEdge = new SKPath();
+        using var fillPath = new SKPath();
+        var rng = new Random(7);
+
+        topEdge.MoveTo(0, y - gap / 2f);
+        botEdge.MoveTo(0, y + gap / 2f);
+
+        const int step = 10;
+        for (int x = step; x <= width; x += step)
+        {
+            float offset = style == CutoutSeamStyle.Wave
+                ? MathF.Sin(x * 0.08f) * 3.5f
+                : (float)(rng.NextDouble() * 6.0 - 3.0);
+            float px = Math.Min(x, width);
+            topEdge.LineTo(px, y - gap / 2f + offset);
+            botEdge.LineTo(px, y + gap / 2f + offset);
+        }
+
+        fillPath.AddPath(topEdge);
+        for (int x = width; x >= 0; x -= step)
+        {
+            float offset = style == CutoutSeamStyle.Wave
+                ? MathF.Sin(x * 0.08f) * 3.5f
+                : 0f;
+            if (style == CutoutSeamStyle.Wave)
+                fillPath.LineTo(x, y + gap / 2f + offset);
+        }
+        if (style == CutoutSeamStyle.Torn)
+        {
+            fillPath.LineTo(width, y + gap / 2f);
+            fillPath.LineTo(0, y + gap / 2f);
+        }
+        fillPath.Close();
+
+        canvas.DrawPath(fillPath, gapPaint);
+        canvas.DrawPath(topEdge, linePaint);
+        canvas.DrawPath(botEdge, linePaint);
+    }
+
+    private static void DrawVerticalSeam(SKCanvas canvas, int height, float x, int gap, CutoutSeamStyle style)
+    {
+        using var gapPaint = new SKPaint { Color = SKColors.White, Style = SKPaintStyle.Fill };
+        using var linePaint = new SKPaint
+        {
+            Color = new SKColor(100, 116, 139),
+            StrokeWidth = 1.6f,
+            Style = SKPaintStyle.Stroke,
+            IsAntialias = true
+        };
+
+        if (style == CutoutSeamStyle.Straight)
+        {
+            canvas.DrawRect(x - 1.5f, 0, 3f, height, gapPaint);
+            canvas.DrawLine(x - 1.5f, 0, x - 1.5f, height, linePaint);
+            canvas.DrawLine(x + 1.5f, 0, x + 1.5f, height, linePaint);
+            return;
+        }
+
+        using var leftEdge = new SKPath();
+        using var rightEdge = new SKPath();
+        using var fillPath = new SKPath();
+        var rng = new Random(7);
+
+        leftEdge.MoveTo(x - gap / 2f, 0);
+        rightEdge.MoveTo(x + gap / 2f, 0);
+
+        const int step = 10;
+        for (int y = step; y <= height; y += step)
+        {
+            float offset = style == CutoutSeamStyle.Wave
+                ? MathF.Sin(y * 0.08f) * 3.5f
+                : (float)(rng.NextDouble() * 6.0 - 3.0);
+            float py = Math.Min(y, height);
+            leftEdge.LineTo(x - gap / 2f + offset, py);
+            rightEdge.LineTo(x + gap / 2f + offset, py);
+        }
+
+        fillPath.AddPath(leftEdge);
+        if (style == CutoutSeamStyle.Wave)
+        {
+            for (int y = height; y >= 0; y -= step)
+                fillPath.LineTo(x + gap / 2f + MathF.Sin(y * 0.08f) * 3.5f, y);
+        }
+        else
+        {
+            fillPath.LineTo(x + gap / 2f, height);
+            fillPath.LineTo(x + gap / 2f, 0);
+        }
+        fillPath.Close();
+
+        canvas.DrawPath(fillPath, gapPaint);
+        canvas.DrawPath(leftEdge, linePaint);
+        canvas.DrawPath(rightEdge, linePaint);
+    }
 }

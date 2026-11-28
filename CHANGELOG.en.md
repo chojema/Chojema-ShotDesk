@@ -2,6 +2,13 @@
 
 [한국어](CHANGELOG.md)
 
+## [0.1.13] - 2026-11-28
+
+### Added
+- Added outer `Border` tool with configurable thickness and color
+- Added `Torn Edge` effect selectable for all sides or individual edges (Top, Bottom, Left, Right)
+- Added horizontal/vertical `Cutout` strip removal and joining with Straight, Wave, or Torn-paper seam styles
+
 ## [0.1.12] - 2026-11-28
 
 ### Added

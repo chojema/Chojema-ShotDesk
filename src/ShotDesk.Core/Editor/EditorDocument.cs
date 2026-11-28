@@ -15,6 +15,30 @@ public enum CropAnchor
     BottomRight
 }
 
+[Flags]
+public enum TornEdgeSides
+{
+    None = 0,
+    Top = 1,
+    Right = 2,
+    Bottom = 4,
+    Left = 8,
+    All = Top | Right | Bottom | Left
+}
+
+public enum CutoutDirection
+{
+    Horizontal,
+    Vertical
+}
+
+public enum CutoutSeamStyle
+{
+    Straight,
+    Wave,
+    Torn
+}
+
 /// <summary>
 /// Manages the base image, non-destructive annotation layers, undo/redo history,
 /// and Skia-based flattening/export. Designed to dispose all pixel buffers on close.
@@ -237,6 +261,49 @@ public sealed class EditorDocument : IDisposable
         _annotations.Clear();
         _annotations.AddRange(shifted);
         ClearStack(_redoStack);
+    }
+
+    public bool AddBorder(int thickness, SKColor color)
+    {
+        ThrowIfDisposed();
+        if (thickness <= 0) return false;
+        PushUndo(includeBitmap: true);
+        var bordered = ImageRegionOperations.AddOuterBorder(_baseBitmap, thickness, color);
+        _baseBitmap.Dispose();
+        _baseBitmap = bordered;
+        var shifted = _annotations.Select(a => a.Translate(thickness, thickness)).ToList();
+        _annotations.Clear();
+        _annotations.AddRange(shifted);
+        ClearStack(_redoStack);
+        return true;
+    }
+
+    public bool ApplyTornEdge(TornEdgeSides sides, int depth = 10)
+    {
+        ThrowIfDisposed();
+        if (sides == TornEdgeSides.None) return false;
+        PushUndo(includeBitmap: true);
+        var torn = ImageRegionOperations.ApplyTornEdges(_baseBitmap, sides, depth);
+        _baseBitmap.Dispose();
+        _baseBitmap = torn;
+        ClearStack(_redoStack);
+        return true;
+    }
+
+    public bool CutoutStrip(CutoutDirection direction, int start, int end, CutoutSeamStyle seamStyle)
+    {
+        ThrowIfDisposed();
+        PushUndo(includeBitmap: true);
+        var cut = ImageRegionOperations.CutoutAndJoin(_baseBitmap, direction, start, end, seamStyle);
+        if (cut is null)
+        {
+            _undoStack.Pop().Dispose();
+            return false;
+        }
+        _baseBitmap.Dispose();
+        _baseBitmap = cut;
+        ClearStack(_redoStack);
+        return true;
     }
 
     public SKBitmap RenderFlattened()
