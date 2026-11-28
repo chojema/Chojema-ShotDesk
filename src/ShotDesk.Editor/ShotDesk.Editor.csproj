@@ -3,7 +3,7 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>ShotDesk.App</RootNamespace>
-    <AssemblyName>ShotDeskEditor</AssemblyName>
+    <AssemblyName>ChojemaShotDeskEditor</AssemblyName>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
     <ApplicationManifest>..\ShotDesk.App\app.manifest</ApplicationManifest>
     <ApplicationIcon>..\ShotDesk.App\Assets\shotdesk.ico</ApplicationIcon>

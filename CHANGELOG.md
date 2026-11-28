@@ -2,6 +2,11 @@
 
 [English](CHANGELOG.en.md)
 
+## [0.1.9] - 2026-11-28
+
+### 변경됨
+- 독자 편집기 앱 및 실행 파일·바로가기·우클릭 컨텍스트 메뉴 명칭을 `Chojema ShotDesk Editor`(`ChojemaShotDeskEditor`)로 통일
+
 ## [0.1.8] - 2026-11-28
 
 ### 추가됨

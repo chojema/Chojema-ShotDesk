@@ -2,6 +2,11 @@
 
 [한국어](CHANGELOG.md)
 
+## [0.1.9] - 2026-11-28
+
+### Changed
+- Unified standalone editor app, executable, shortcut, and context-menu naming to `Chojema ShotDesk Editor` (`ChojemaShotDeskEditor`)
+
 ## [0.1.8] - 2026-11-28
 
 ### Added
