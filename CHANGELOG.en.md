@@ -2,6 +2,12 @@
 
 [한국어](CHANGELOG.md)
 
+## [0.1.2] - 2026-11-28
+
+### Added
+- Unsaved-changes confirmation dialog (Save / Don't Save / Cancel) when closing the editor window
+- Delayed capture (0s / 3s / 5s / 10s) selectable from tray menu, floating widget, and settings with a corner countdown HUD (ESC to cancel)
+
 ## [0.1.1] - 2026-11-28
 
 ### Changed

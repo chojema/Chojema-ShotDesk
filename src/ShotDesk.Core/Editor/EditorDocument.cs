@@ -30,7 +30,11 @@ public sealed class EditorDocument : IDisposable
     public IReadOnlyList<AnnotationItem> Annotations => _annotations;
     public bool CanUndo => _undoStack.Count > 0;
     public bool CanRedo => _redoStack.Count > 0;
+    public bool IsDirty { get; private set; }
     public int NextStepNumber => _annotations.OfType<StepAnnotation>().Select(s => s.StepNumber).DefaultIfEmpty(0).Max() + 1;
+
+    public void MarkDirty() => IsDirty = true;
+    public void MarkSaved() => IsDirty = false;
 
     public void AddAnnotation(AnnotationItem item)
     {
@@ -212,6 +216,7 @@ public sealed class EditorDocument : IDisposable
         using var data = image.Encode(format, quality);
         using var stream = File.Open(filePath, FileMode.Create, FileAccess.Write, FileShare.None);
         data.SaveTo(stream);
+        IsDirty = false;
     }
 
     public static void RenderAnnotations(SKCanvas canvas, SKBitmap sourceForBlur, IEnumerable<AnnotationItem> items)
@@ -413,6 +418,7 @@ public sealed class EditorDocument : IDisposable
 
     private void PushUndo(bool includeBitmap)
     {
+        IsDirty = true;
         _undoStack.Push(new UndoState(
             includeBitmap ? _baseBitmap.Copy() : null,
             new List<AnnotationItem>(_annotations)));

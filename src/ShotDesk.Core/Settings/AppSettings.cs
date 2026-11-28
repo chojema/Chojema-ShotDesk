@@ -27,6 +27,7 @@ public sealed class AppSettings
     public bool ShowNotificationAfterCapture { get; set; } = true;
     public bool CaptureWindowRoundedCorners { get; set; } = true;
     public bool CaptureWindowIncludeShadow { get; set; } = false;
+    public int CaptureDelaySeconds { get; set; } = 0;
     public bool EnableFloatingWidget { get; set; } = false;
     public bool AutoHideFloatingWidgetInFullscreen { get; set; } = true;
     public int? FloatingWidgetX { get; set; }

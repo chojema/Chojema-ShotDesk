@@ -187,4 +187,26 @@ public class EditorDocumentTests
         Assert.Equal(60, stitched.Width);
         Assert.Equal(120, stitched.Height);
     }
+
+    [Fact]
+    public void IsDirty_TracksEditsAndResetsOnSave()
+    {
+        using var bmp = new SKBitmap(50, 50);
+        using var doc = new EditorDocument(bmp);
+
+        Assert.False(doc.IsDirty);
+        doc.AddAnnotation(new StepAnnotation { Center = new SKPoint(10, 10), StepNumber = 1 });
+        Assert.True(doc.IsDirty);
+
+        string tempFile = Path.Combine(Path.GetTempPath(), $"shotdesk_test_{Guid.NewGuid():N}.png");
+        try
+        {
+            doc.SaveToFile(tempFile, SKEncodedImageFormat.Png);
+            Assert.False(doc.IsDirty);
+        }
+        finally
+        {
+            if (File.Exists(tempFile)) File.Delete(tempFile);
+        }
+    }
 }

@@ -22,6 +22,13 @@ public sealed class LocalizedStrings
     public string TrayCaptureActiveWindow => IsKorean ? "활성 창 캡처" : "Capture Active Window";
     public string TrayCaptureScrolling => IsKorean ? "스크롤 캡처" : "Scrolling Capture";
     public string TrayCaptureOcr => IsKorean ? "OCR 텍스트 캡처" : "Capture OCR Text";
+    public string TrayCaptureDelay => IsKorean ? "캡처 지연" : "Capture Delay";
+    public string DelayNone => IsKorean ? "없음 (0초)" : "None (0s)";
+    public string DelaySeconds(int sec) => IsKorean ? $"{sec}초" : $"{sec}s";
+    public string ConfirmSaveTitle => IsKorean ? "저장 확인" : "Unsaved Changes";
+    public string ConfirmSaveMessage => IsKorean ? "저장하지 않은 변경 사항이 있습니다. 저장하시겠습니까?" : "You have unsaved changes. Save before closing?";
+    public string ConfirmSaveYes => IsKorean ? "저장" : "Save";
+    public string ConfirmSaveNo => IsKorean ? "저장 안 함" : "Don't Save";
     public string TrayOpenEditor => IsKorean ? "편집기 열기" : "Open Editor";
     public string TrayOpenCaptureFolder => IsKorean ? "저장 폴더 열기" : "Open Capture Folder";
     public string TrayToggleWidget => IsKorean ? "플로팅 캡처 위젯 표시" : "Show Floating Capture Widget";
