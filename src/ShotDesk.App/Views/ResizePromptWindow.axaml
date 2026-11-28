@@ -1,0 +1,22 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="ShotDesk.App.Views.ResizePromptWindow"
+        Width="340"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        Background="#0F172A">
+  <StackPanel Margin="20" Spacing="12">
+    <TextBlock Name="HeaderText" Classes="dialogHeader" />
+    <Grid ColumnDefinitions="*,Auto,*" RowDefinitions="Auto,Auto">
+      <TextBox Name="WidthBox" Grid.Column="0" Grid.Row="0" Watermark="Width" />
+      <TextBlock Text="×" Grid.Column="1" Grid.Row="0" Margin="8,0" VerticalAlignment="Center" Foreground="#94A3B8" />
+      <TextBox Name="HeightBox" Grid.Column="2" Grid.Row="0" Watermark="Height" />
+    </Grid>
+    <CheckBox Name="KeepAspectCheck" IsChecked="True" Foreground="#E2E8F0" />
+    <StackPanel Classes="dialogFooter" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button Name="CancelBtn" IsCancel="True" Classes="toolBtn" Click="OnCancelClick" />
+      <Button Name="OkBtn" IsDefault="True" Classes="primaryBtn" Click="OnOkClick" />
+    </StackPanel>
+  </StackPanel>
+</Window>

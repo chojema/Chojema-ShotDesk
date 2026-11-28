@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <AvaloniaResource Include="..\ShotDesk.App\Assets\**" Link="Assets\%(RecursiveDir)%(Filename)%(Extension)" />
+    <AvaloniaXaml Include="..\ShotDesk.App\Styles\Controls.axaml" Link="Styles\Controls.axaml" />
     <Compile Include="..\ShotDesk.App\Controls\SkiaEditorCanvas.cs" Link="Controls\SkiaEditorCanvas.cs" />
     <AvaloniaXaml Include="..\ShotDesk.App\Views\EditorWindow.axaml" Link="Views\EditorWindow.axaml" />
     <Compile Include="..\ShotDesk.App\Views\EditorWindow.axaml.cs" Link="Views\EditorWindow.axaml.cs" />

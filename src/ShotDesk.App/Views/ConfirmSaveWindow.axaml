@@ -1,0 +1,17 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="ShotDesk.App.Views.ConfirmSaveWindow"
+        Width="400"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        Background="#0F172A">
+  <StackPanel Margin="20" Spacing="16">
+    <TextBlock Name="MessageLabel" Foreground="#F8FAFC" FontSize="14" TextWrapping="Wrap" />
+    <StackPanel Classes="dialogFooter" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button Name="CancelBtn" IsCancel="True" Classes="toolBtn" Click="OnCancelClick" />
+      <Button Name="NoBtn" Classes="toolBtn" Click="OnNoClick" />
+      <Button Name="YesBtn" IsDefault="True" Classes="primaryBtn" Click="OnYesClick" />
+    </StackPanel>
+  </StackPanel>
+</Window>

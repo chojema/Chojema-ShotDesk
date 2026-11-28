@@ -1,0 +1,156 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:ShotDesk.App.Controls"
+        x:Class="ShotDesk.App.Views.EditorWindow"
+        Width="1120"
+        Height="740"
+        MinWidth="760"
+        MinHeight="500"
+        WindowStartupLocation="CenterScreen"
+        Background="#0B1220"
+        DragDrop.AllowDrop="True">
+  <Grid RowDefinitions="Auto,Auto,*,Auto,Auto">
+    <!-- Top action bar -->
+    <Border Grid.Row="0" Background="#0F172A" BorderBrush="#1E293B" BorderThickness="0,0,0,1" Padding="12,6">
+      <WrapPanel Orientation="Horizontal">
+        <WrapPanel.Styles>
+          <Style Selector="WrapPanel > Button">
+            <Setter Property="Margin" Value="0,2,6,2" />
+          </Style>
+        </WrapPanel.Styles>
+        <Button Name="BtnNewCapture" Classes="primaryBtn" Click="OnNewCaptureClick" />
+        <Button Name="BtnOpen" Classes="toolBtn" Click="OnOpenClick" />
+        <Button Name="BtnPaste" Classes="toolBtn" Click="OnPasteClick" />
+        <Separator Width="1" Background="#334155" Margin="2,4,8,4" />
+        <Button Name="BtnUndo" Classes="toolBtn" Click="OnUndoClick" />
+        <Button Name="BtnRedo" Classes="toolBtn" Click="OnRedoClick" />
+        <Separator Width="1" Background="#334155" Margin="2,4,8,4" />
+        <Button Name="BtnAutoTrim" Classes="toolBtn" Click="OnAutoTrimClick" />
+        <Button Name="BtnBeautify" Classes="toolBtn" Click="OnBeautifyClick" />
+        <Button Name="BtnBorder" Classes="toolBtn" Click="OnBorderClick" />
+        <Button Name="BtnTornEdge" Classes="toolBtn" Click="OnTornEdgeClick" />
+        <Button Name="BtnCutout" Classes="toolBtn" Click="OnCutoutClick" />
+        <Button Name="BtnResize" Classes="toolBtn" Click="OnResizeClick" />
+        <Button Name="BtnExactCrop" Classes="toolBtn" Click="OnExactCropClick" />
+        <Button Name="BtnOcr" Classes="toolBtn" Click="OnOcrClick" />
+        <Separator Width="1" Background="#334155" Margin="2,4,8,4" />
+        <Button Name="BtnCopy" Classes="toolBtn" Click="OnCopyClick" />
+        <Button Name="BtnSave" Classes="primaryBtn" Click="OnSaveClick" />
+        <Button Name="BtnSaveAs" Classes="toolBtn" Click="OnSaveAsClick" />
+        <Button Name="BtnSettings" Classes="toolBtn" Click="OnSettingsClick" />
+      </WrapPanel>
+    </Border>
+
+    <!-- Annotation toolbar -->
+    <Border Grid.Row="1" Background="#111827" BorderBrush="#1E293B" BorderThickness="0,0,0,1" Padding="12,6">
+      <WrapPanel Name="AnnotationBar" Orientation="Horizontal">
+        <WrapPanel.Styles>
+          <Style Selector="WrapPanel > Button">
+            <Setter Property="Margin" Value="0,2,6,2" />
+          </Style>
+        </WrapPanel.Styles>
+        <Button Name="ToolSelect" Classes="toolBtn active" Tag="Select" Click="OnToolClick" />
+        <Button Name="ToolPan" Classes="toolBtn" Tag="Pan" Click="OnToolClick" />
+        <Button Name="ToolArrow" Classes="toolBtn" Tag="Arrow" Click="OnToolClick" />
+        <Button Name="ToolRectangle" Classes="toolBtn" Tag="Rectangle" Click="OnToolClick" />
+        <Button Name="ToolEllipse" Classes="toolBtn" Tag="Ellipse" Click="OnToolClick" />
+        <Button Name="ToolLine" Classes="toolBtn" Tag="Line" Click="OnToolClick" />
+        <Button Name="ToolFreehand" Classes="toolBtn" Tag="Freehand" Click="OnToolClick" />
+        <Button Name="ToolHighlight" Classes="toolBtn" Tag="Highlight" Click="OnToolClick" />
+        <Button Name="ToolBlur" Classes="toolBtn" Tag="Blur" Click="OnToolClick" />
+        <Button Name="ToolStep" Classes="toolBtn" Tag="StepNumber" Click="OnToolClick" />
+        <Button Name="ToolText" Classes="toolBtn" Tag="Text" Click="OnToolClick" />
+        <Button Name="ToolCrop" Classes="toolBtn" Tag="Crop" Click="OnToolClick" />
+        <Button Name="ToolEyedropper" Classes="toolBtn" Tag="Eyedropper" Click="OnToolClick" />
+
+        <Border Width="1" Background="#334155" Margin="6,2" />
+
+        <Button Name="BtnEraseTransparent" Classes="toolBtn" IsEnabled="False" Click="OnEraseTransparentClick" />
+        <Button Name="BtnFillColor" Classes="toolBtn" IsEnabled="False" Click="OnFillColorClick" />
+        <Button Name="BtnSmartFill" Classes="toolBtn" IsEnabled="False" Click="OnSmartFillClick" />
+
+        <Border Width="1" Background="#334155" Margin="6,2" />
+
+        <!-- Stroke widths -->
+        <Button Content="S" Classes="toolBtn" Tag="2" Click="OnStrokeWidthClick" />
+        <Button Content="M" Classes="toolBtn" Tag="3.5" Click="OnStrokeWidthClick" />
+        <Button Content="L" Classes="toolBtn" Tag="7" Click="OnStrokeWidthClick" />
+
+        <Border Width="1" Background="#334155" Margin="6,2" />
+
+        <!-- Color palette -->
+        <Button Width="24" Height="24" CornerRadius="12" Background="#EF4444" BorderBrush="#FFFFFF" BorderThickness="1.5" Tag="#EF4444" Click="OnColorClick" />
+        <Button Width="24" Height="24" CornerRadius="12" Background="#38BDF8" BorderBrush="#475569" BorderThickness="1" Tag="#38BDF8" Click="OnColorClick" />
+        <Button Width="24" Height="24" CornerRadius="12" Background="#F59E0B" BorderBrush="#475569" BorderThickness="1" Tag="#F59E0B" Click="OnColorClick" />
+        <Button Width="24" Height="24" CornerRadius="12" Background="#10B981" BorderBrush="#475569" BorderThickness="1" Tag="#10B981" Click="OnColorClick" />
+        <Button Width="24" Height="24" CornerRadius="12" Background="#F8FAFC" BorderBrush="#475569" BorderThickness="1" Tag="#F8FAFC" Click="OnColorClick" />
+        <Button Width="24" Height="24" CornerRadius="12" Background="#0F172A" BorderBrush="#475569" BorderThickness="1" Tag="#0F172A" Click="OnColorClick" />
+      </WrapPanel>
+    </Border>
+
+    <!-- Main canvas viewport with studio gradient + subtle dot-grid backdrop -->
+    <Grid Grid.Row="2">
+      <Border>
+        <Border.Background>
+          <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+            <GradientStop Color="#0F172A" Offset="0" />
+            <GradientStop Color="#1E293B" Offset="0.55" />
+            <GradientStop Color="#172554" Offset="1" />
+          </LinearGradientBrush>
+        </Border.Background>
+      </Border>
+      <Border IsHitTestVisible="False" Opacity="0.35">
+        <Border.Background>
+          <DrawingBrush TileMode="Tile" DestinationRect="0,0,22,22">
+            <DrawingBrush.Drawing>
+              <GeometryDrawing Brush="#64748B">
+                <GeometryDrawing.Geometry>
+                  <EllipseGeometry Center="11,11" RadiusX="1.1" RadiusY="1.1" />
+                </GeometryDrawing.Geometry>
+              </GeometryDrawing>
+            </DrawingBrush.Drawing>
+          </DrawingBrush>
+        </Border.Background>
+      </Border>
+      <ScrollViewer Name="CanvasScrollViewer"
+                    HorizontalScrollBarVisibility="Auto"
+                    VerticalScrollBarVisibility="Auto"
+                    Background="Transparent"
+                    Padding="28">
+        <Border HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                BorderBrush="#64748B"
+                BorderThickness="1.5"
+                BoxShadow="0 16 44 0 #B0000000">
+          <controls:SkiaEditorCanvas Name="EditorCanvas" />
+        </Border>
+      </ScrollViewer>
+    </Grid>
+
+    <!-- Recent captures history strip -->
+    <Border Name="HistoryBar" Grid.Row="3" IsVisible="False" Background="#0F172A" BorderBrush="#1E293B" BorderThickness="0,1,0,0" Padding="10,6">
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <TextBlock Name="HistoryLabel" VerticalAlignment="Center" Foreground="#94A3B8" FontSize="11" Margin="0,0,4,0" />
+        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+          <StackPanel Name="HistoryPanel" Orientation="Horizontal" Spacing="6" />
+        </ScrollViewer>
+      </StackPanel>
+    </Border>
+
+    <!-- Status bar -->
+    <Border Grid.Row="4" Background="#0F172A" BorderBrush="#1E293B" BorderThickness="0,1,0,0" Padding="12,5">
+      <DockPanel>
+        <TextBlock Name="StatusText" Foreground="#94A3B8" FontSize="12" VerticalAlignment="Center" DockPanel.Dock="Left" />
+        <StackPanel Orientation="Horizontal" Spacing="6" DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center">
+          <Button Name="BtnZoomOut" Classes="toolBtn" Content="−" Padding="8,2" FontSize="12" Click="OnZoomOutClick" />
+          <TextBlock Name="ZoomText" Text="100%" Foreground="#CBD5E1" FontSize="12" VerticalAlignment="Center" MinWidth="44" TextAlignment="Center" />
+          <Button Name="BtnZoomIn" Classes="toolBtn" Content="+" Padding="8,2" FontSize="12" Click="OnZoomInClick" />
+          <Button Name="BtnZoomActual" Classes="toolBtn" Padding="8,2" FontSize="11" Click="OnZoomActualClick" />
+          <Button Name="BtnZoomFit" Classes="toolBtn" Padding="8,2" FontSize="11" Click="OnZoomFitClick" />
+          <Separator Width="1" Background="#334155" Margin="4,2" />
+          <TextBlock Name="DimensionsText" Foreground="#64748B" FontSize="12" VerticalAlignment="Center" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+  </Grid>
+</Window>

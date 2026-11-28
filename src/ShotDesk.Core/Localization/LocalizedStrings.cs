@@ -87,6 +87,24 @@ public sealed class LocalizedStrings
     public string ActionBrowse => IsKorean ? "찾아보기..." : "Browse...";
     public string ActionZoomFit => IsKorean ? "창 맞춤" : "Fit";
     public string ActionZoomActual => IsKorean ? "원본 100%" : "100%";
+    public string ActionZoomIn => IsKorean ? "확대" : "Zoom In";
+    public string ActionZoomOut => IsKorean ? "축소" : "Zoom Out";
+    public string TipSelect => IsKorean ? "선택 (Esc: 선택 해제, Delete: 투명 삭제)" : "Select (Esc: clear, Delete: erase to transparent)";
+    public string TipPan => IsKorean ? "이동 (Space+드래그 또는 가운데 버튼 드래그)" : "Pan (Space+drag or middle-button drag)";
+    public string TipStrokeThin => IsKorean ? "선 굵기: 가늘게" : "Stroke: thin";
+    public string TipStrokeMedium => IsKorean ? "선 굵기: 보통" : "Stroke: medium";
+    public string TipStrokeThick => IsKorean ? "선 굵기: 굵게" : "Stroke: thick";
+    public string ColorName(string hex) => hex.ToUpperInvariant() switch
+    {
+        "#EF4444" => IsKorean ? "빨강" : "Red",
+        "#38BDF8" => IsKorean ? "하늘색" : "Sky blue",
+        "#F59E0B" => IsKorean ? "주황" : "Amber",
+        "#10B981" => IsKorean ? "초록" : "Green",
+        "#F8FAFC" => IsKorean ? "흰색" : "White",
+        "#0F172A" => IsKorean ? "검정" : "Black",
+        "#64748B" => IsKorean ? "회색" : "Gray",
+        _ => hex,
+    };
     public string OcrTitle => IsKorean ? "OCR 텍스트 추출 결과" : "OCR Extracted Text";
     public string OcrEmpty => IsKorean ? "인식된 텍스트가 없습니다." : "No text recognized.";
     public string HistoryLabel => IsKorean ? "최근 캡처" : "Recent";

@@ -1,0 +1,53 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="ShotDesk.App.Views.FloatingWidgetWindow"
+        Title="Chojema ShotDesk Widget"
+        SystemDecorations="None"
+        Topmost="False"
+        ShowInTaskbar="False"
+        CanResize="False"
+        SizeToContent="WidthAndHeight"
+        Background="Transparent"
+        TransparencyLevelHint="Transparent">
+  <Border Background="#E60F172A"
+          BorderBrush="#334155"
+          BorderThickness="1"
+          CornerRadius="12"
+          Padding="8,6"
+          BoxShadow="0 8 24 0 #80000000">
+    <Grid Name="WidgetGrid">
+      <Border Name="DragGrip"
+              Background="#1E293B"
+              CornerRadius="6"
+              Padding="6,4"
+              Cursor="SizeAll"
+              ToolTip.Tip="Drag">
+        <TextBlock Text="⋮⋮" Foreground="#94A3B8" FontSize="12" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+      </Border>
+      <Button Name="BtnRegion" Classes="primaryBtn" Padding="10,4" FontSize="12" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnRegionClick" />
+      <Button Name="BtnFull" Classes="toolBtn" Padding="8,4" FontSize="12" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnFullClick" />
+      <Button Name="BtnWindow" Classes="toolBtn" Padding="8,4" FontSize="12" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnWindowClick" />
+      <Button Name="BtnEditor" Classes="toolBtn" Padding="8,4" FontSize="12" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnEditorClick" />
+      <Button Name="BtnDelay" Classes="toolBtn" Padding="8,4" FontSize="12" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Click="OnDelayClick">
+        <Button.Flyout>
+          <MenuFlyout Placement="BottomEdgeAlignedLeft">
+            <MenuItem Name="DelayOpt0" Tag="0" Click="OnDelayOptionClick" />
+            <MenuItem Name="DelayOpt3" Tag="3" Click="OnDelayOptionClick" />
+            <MenuItem Name="DelayOpt5" Tag="5" Click="OnDelayOptionClick" />
+            <MenuItem Name="DelayOpt10" Tag="10" Click="OnDelayOptionClick" />
+          </MenuFlyout>
+        </Button.Flyout>
+      </Button>
+      <Button Name="BtnHide"
+              Background="Transparent"
+              Foreground="#94A3B8"
+              BorderThickness="0"
+              Padding="6,4"
+              FontSize="12"
+              HorizontalAlignment="Stretch"
+              HorizontalContentAlignment="Center"
+              Content="×"
+              Click="OnHideClick" />
+    </Grid>
+  </Border>
+</Window>

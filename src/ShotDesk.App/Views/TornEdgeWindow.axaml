@@ -1,0 +1,26 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="ShotDesk.App.Views.TornEdgeWindow"
+        Width="340"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        Background="#0F172A">
+  <StackPanel Margin="20" Spacing="12">
+    <TextBlock Name="HeaderLabel" Classes="dialogHeader" />
+    <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto">
+      <CheckBox Name="ChkTop" Grid.Row="0" Grid.Column="0" IsChecked="True" Foreground="#E2E8F0" Margin="0,4" />
+      <CheckBox Name="ChkBottom" Grid.Row="0" Grid.Column="1" IsChecked="True" Foreground="#E2E8F0" Margin="0,4" />
+      <CheckBox Name="ChkLeft" Grid.Row="1" Grid.Column="0" IsChecked="True" Foreground="#E2E8F0" Margin="0,4" />
+      <CheckBox Name="ChkRight" Grid.Row="1" Grid.Column="1" IsChecked="True" Foreground="#E2E8F0" Margin="0,4" />
+    </Grid>
+    <StackPanel Spacing="4">
+      <TextBlock Name="DepthLabel" Foreground="#CBD5E1" FontSize="12" />
+      <TextBox Name="DepthBox" Text="10" />
+    </StackPanel>
+    <StackPanel Classes="dialogFooter" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,6,0,0">
+      <Button Name="CancelBtn" IsCancel="True" Classes="toolBtn" Click="OnCancelClick" />
+      <Button Name="OkBtn" IsDefault="True" Classes="primaryBtn" Click="OnOkClick" />
+    </StackPanel>
+  </StackPanel>
+</Window>

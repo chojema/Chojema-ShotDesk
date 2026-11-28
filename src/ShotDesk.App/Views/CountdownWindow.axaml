@@ -1,0 +1,21 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="ShotDesk.App.Views.CountdownWindow"
+        SystemDecorations="None"
+        Topmost="True"
+        ShowInTaskbar="False"
+        CanResize="False"
+        SizeToContent="WidthAndHeight"
+        Background="Transparent"
+        TransparencyLevelHint="Transparent">
+  <Border Background="#E60F172A"
+          BorderBrush="#38BDF8"
+          BorderThickness="1.5"
+          CornerRadius="12"
+          Padding="18,10">
+    <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+      <TextBlock Name="CountText" Foreground="#38BDF8" FontSize="22" FontWeight="Bold" VerticalAlignment="Center" />
+      <TextBlock Name="HintText" Foreground="#CBD5E1" FontSize="12" VerticalAlignment="Center" />
+    </StackPanel>
+  </Border>
+</Window>

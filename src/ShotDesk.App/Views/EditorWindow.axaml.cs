@@ -1,0 +1,776 @@
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Markup.Xaml;
+using Avalonia.Platform.Storage;
+using SkiaSharp;
+using ShotDesk.App.Controls;
+using ShotDesk.Core.Editor;
+using ShotDesk.Core.Localization;
+using ShotDesk.Core.Platform;
+using ShotDesk.Core.Settings;
+
+namespace ShotDesk.App.Views;
+
+public partial class EditorWindow : Window
+{
+    private readonly AppSettings _settings;
+    private readonly IClipboardService? _clipboard;
+    private readonly IOcrService? _ocrService;
+    private readonly Action? _onNewCapture;
+    private readonly Action? _onOpenSettings;
+    private readonly SkiaEditorCanvas _canvas;
+    private readonly TextBlock _statusText;
+    private readonly TextBlock _dimensionsText;
+    private readonly Button _btnEraseTransparent;
+    private readonly Button _btnFillColor;
+    private readonly Button _btnSmartFill;
+    private readonly Border _historyBar;
+    private readonly StackPanel _historyPanel;
+    private readonly ScrollViewer _canvasScroll;
+    private readonly TextBlock _zoomText;
+    private readonly Button _btnZoomFit;
+    private readonly Button _btnZoomActual;
+    private readonly List<(byte[] PngBytes, string Label)> _history = new();
+    private readonly List<Button> _toolButtons = new();
+    private bool _fitToWindow;
+    private bool _allowCloseImmediately;
+    private bool _isPromptingClose;
+    private bool _isSpaceDown;
+    private bool _isPanning;
+    private Point _panStartPointer;
+    private Vector _panStartOffset;
+
+    public EditorWindow() : this(new AppSettings(), null, () => { })
+    {
+    }
+
+    public EditorWindow(
+        AppSettings settings,
+        IClipboardService? clipboard,
+        Action? onNewCapture,
+        Action? onOpenSettings = null,
+        IOcrService? ocrService = null)
+    {
+        _settings = settings;
+        _clipboard = clipboard;
+        _onNewCapture = onNewCapture;
+        _onOpenSettings = onOpenSettings;
+        _ocrService = ocrService;
+
+        InitializeComponent();
+
+        try
+        {
+            var asmName = typeof(EditorWindow).Assembly.GetName().Name;
+            using var iconStream = Avalonia.Platform.AssetLoader.Open(new Uri($"avares://{asmName}/Assets/shotdesk.png"));
+            Icon = new WindowIcon(iconStream);
+        }
+        catch { }
+
+        var newCapBtn = this.FindControl<Button>("BtnNewCapture")!;
+        if (_onNewCapture is null)
+            newCapBtn.IsVisible = false;
+
+        AddHandler(DragDrop.DropEvent, OnDrop);
+
+        _canvas = this.FindControl<SkiaEditorCanvas>("EditorCanvas")!;
+        _statusText = this.FindControl<TextBlock>("StatusText")!;
+        _dimensionsText = this.FindControl<TextBlock>("DimensionsText")!;
+        _btnEraseTransparent = this.FindControl<Button>("BtnEraseTransparent")!;
+        _btnFillColor = this.FindControl<Button>("BtnFillColor")!;
+        _btnSmartFill = this.FindControl<Button>("BtnSmartFill")!;
+        _historyBar = this.FindControl<Border>("HistoryBar")!;
+        _historyPanel = this.FindControl<StackPanel>("HistoryPanel")!;
+        _canvasScroll = this.FindControl<ScrollViewer>("CanvasScrollViewer")!;
+        _zoomText = this.FindControl<TextBlock>("ZoomText")!;
+        _btnZoomFit = this.FindControl<Button>("BtnZoomFit")!;
+        _btnZoomActual = this.FindControl<Button>("BtnZoomActual")!;
+
+        _canvas.RequestTextAsync = async () =>
+        {
+            var prompt = new TextPromptWindow();
+            return await prompt.ShowDialog<string?>(this);
+        };
+        _canvas.DocumentChanged += (_, _) =>
+        {
+            if (_fitToWindow) ApplyFitZoom();
+            UpdateStatus();
+        };
+        _canvas.ZoomChanged += (_, z) => _zoomText.Text = $"{Math.Round(z * 100)}%";
+        _canvasScroll.SizeChanged += (_, _) =>
+        {
+            if (_fitToWindow) ApplyFitZoom();
+        };
+        _canvasScroll.AddHandler(PointerWheelChangedEvent, OnCanvasPointerWheelChanged, RoutingStrategies.Tunnel);
+        _canvasScroll.AddHandler(PointerPressedEvent, OnCanvasScrollPointerPressed, RoutingStrategies.Tunnel);
+        _canvasScroll.AddHandler(PointerMovedEvent, OnCanvasScrollPointerMoved, RoutingStrategies.Tunnel);
+        _canvasScroll.AddHandler(PointerReleasedEvent, OnCanvasScrollPointerReleased, RoutingStrategies.Tunnel);
+        _canvas.SelectionChanged += (_, _) => UpdateSelectionButtons();
+        _canvas.ColorPicked += (_, c) =>
+            _statusText.Text = $"{LocalizedStrings.Current.StatusColorPicked} #{c.Red:X2}{c.Green:X2}{c.Blue:X2}";
+
+        ApplyLocalization();
+        LoadPlaceholderIfEmpty();
+    }
+
+    private void InitializeComponent()
+    {
+        AvaloniaXamlLoader.Load(this);
+    }
+
+    private void ApplyLocalization()
+    {
+        var L = LocalizedStrings.Current;
+        Title = L.EditorTitle;
+        this.FindControl<Button>("BtnNewCapture")!.Content = L.ActionNewCapture;
+        this.FindControl<Button>("BtnOpen")!.Content = L.ActionOpenFile;
+        this.FindControl<Button>("BtnPaste")!.Content = L.ActionPaste;
+        this.FindControl<Button>("BtnUndo")!.Content = L.ActionUndo;
+        this.FindControl<Button>("BtnRedo")!.Content = L.ActionRedo;
+        this.FindControl<Button>("BtnAutoTrim")!.Content = L.ActionAutoTrim;
+        this.FindControl<Button>("BtnBeautify")!.Content = L.ActionBeautify;
+        this.FindControl<Button>("BtnBorder")!.Content = L.ActionBorder;
+        this.FindControl<Button>("BtnTornEdge")!.Content = L.ActionTornEdge;
+        this.FindControl<Button>("BtnCutout")!.Content = L.ActionCutout;
+        this.FindControl<Button>("BtnResize")!.Content = L.ActionResize;
+        this.FindControl<Button>("BtnExactCrop")!.Content = L.ActionExactCrop;
+        this.FindControl<Button>("BtnOcr")!.Content = L.ActionOcr;
+        this.FindControl<TextBlock>("HistoryLabel")!.Text = L.HistoryLabel;
+        this.FindControl<Button>("BtnCopy")!.Content = L.ActionCopy;
+        this.FindControl<Button>("BtnSave")!.Content = L.ActionSave;
+        this.FindControl<Button>("BtnSaveAs")!.Content = L.ActionSaveAs;
+        this.FindControl<Button>("BtnSettings")!.Content = L.TraySettings;
+
+        SetToolButton("ToolSelect", L.ToolSelect);
+        SetToolButton("ToolPan", L.ToolPan);
+        SetToolButton("ToolArrow", L.ToolArrow);
+        SetToolButton("ToolRectangle", L.ToolRectangle);
+        SetToolButton("ToolEllipse", L.ToolEllipse);
+        SetToolButton("ToolLine", L.ToolLine);
+        SetToolButton("ToolFreehand", L.ToolFreehand);
+        SetToolButton("ToolHighlight", L.ToolHighlight);
+        SetToolButton("ToolBlur", L.ToolBlur);
+        SetToolButton("ToolStep", L.ToolStep);
+        SetToolButton("ToolText", L.ToolText);
+        SetToolButton("ToolCrop", L.ToolCrop);
+        SetToolButton("ToolEyedropper", L.ToolEyedropper);
+
+        _btnEraseTransparent.Content = L.ActionEraseTransparent;
+        _btnFillColor.Content = L.ActionFillColor;
+        _btnSmartFill.Content = L.ActionSmartFill;
+        _btnZoomFit.Content = L.ActionZoomFit;
+        _btnZoomActual.Content = L.ActionZoomActual;
+        _btnZoomActual.Classes.Set("active", true);
+
+        ApplyToolTips(L);
+    }
+
+    private void ApplyToolTips(LocalizedStrings L)
+    {
+        string mod = OperatingSystem.IsMacOS() ? "Cmd" : "Ctrl";
+        void Tip(string name, string text)
+        {
+            if (this.FindControl<Button>(name) is { } b) ToolTip.SetTip(b, text);
+        }
+
+        Tip("BtnOpen", $"{L.ActionOpenFile} ({mod}+O)");
+        Tip("BtnPaste", $"{L.ActionPaste} ({mod}+V)");
+        Tip("BtnUndo", $"{L.ActionUndo} ({mod}+Z)");
+        Tip("BtnRedo", $"{L.ActionRedo} ({mod}+Y)");
+        Tip("BtnCopy", $"{L.ActionCopy} ({mod}+C)");
+        Tip("BtnSave", $"{L.ActionSave} ({mod}+S)");
+        Tip("ToolSelect", L.TipSelect);
+        Tip("ToolPan", L.TipPan);
+        Tip("BtnZoomOut", $"{L.ActionZoomOut} ({mod}+-)");
+        Tip("BtnZoomIn", $"{L.ActionZoomIn} ({mod}++)");
+        Tip("BtnZoomActual", $"{L.ActionZoomActual} ({mod}+0)");
+        Tip("BtnZoomFit", L.ActionZoomFit);
+
+        // Stroke and colour buttons carry no text a user can read aloud; name them by Tag.
+        if (this.FindControl<WrapPanel>("AnnotationBar") is not { } bar) return;
+        foreach (var b in bar.Children.OfType<Button>())
+        {
+            string? tag = b.Tag as string;
+            string? tip = tag switch
+            {
+                "2" => L.TipStrokeThin,
+                "3.5" => L.TipStrokeMedium,
+                "7" => L.TipStrokeThick,
+                ['#', ..] => L.ColorName(tag),
+                _ => null,
+            };
+            if (tip is null) continue;
+            ToolTip.SetTip(b, tip);
+            AutomationProperties.SetName(b, tip);
+        }
+    }
+
+    private void UpdateSelectionButtons()
+    {
+        bool hasSel = _canvas.HasSelection;
+        _btnEraseTransparent.IsEnabled = hasSel;
+        _btnFillColor.IsEnabled = hasSel;
+        _btnSmartFill.IsEnabled = hasSel;
+    }
+
+    private void SetToolButton(string name, string label)
+    {
+        var btn = this.FindControl<Button>(name);
+        if (btn is null) return;
+        btn.Content = label;
+        _toolButtons.Add(btn);
+    }
+
+    public void LoadBitmap(SKBitmap bitmap, bool markDirty = true)
+    {
+        AddToHistory(bitmap);
+        var doc = new EditorDocument(bitmap);
+        if (markDirty) doc.MarkDirty();
+        _fitToWindow = false;
+        _canvas.SetZoomFactor(1.0);
+        _btnZoomActual.Classes.Set("active", true);
+        _btnZoomFit.Classes.Set("active", false);
+        _canvas.SetDocument(doc);
+        UpdateStatus();
+    }
+
+    public bool LoadFromFile(string filePath)
+    {
+        if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath))
+            return false;
+
+        var decoded = SKBitmap.Decode(filePath);
+        if (decoded is null)
+            return false;
+
+        LoadBitmap(decoded, markDirty: false);
+        _statusText.Text = filePath;
+        return true;
+    }
+
+    private void OnDrop(object? sender, DragEventArgs e)
+    {
+        var files = e.Data.GetFiles();
+        if (files is null) return;
+        foreach (var f in files)
+        {
+            if (LoadFromFile(f.Path.LocalPath))
+                break;
+        }
+    }
+
+    private void AddToHistory(SKBitmap bitmap)
+    {
+        using var img = SKImage.FromBitmap(bitmap);
+        using var data = img.Encode(SKEncodedImageFormat.Png, 90);
+        if (data is null) return;
+
+        string label = $"{DateTime.Now:HH:mm:ss} ({bitmap.Width}×{bitmap.Height})";
+        _history.Insert(0, (data.ToArray(), label));
+        if (_history.Count > 8)
+            _history.RemoveAt(_history.Count - 1);
+
+        RebuildHistoryBar();
+    }
+
+    private void RebuildHistoryBar()
+    {
+        _historyPanel.Children.Clear();
+        _historyBar.IsVisible = _history.Count > 1;
+        if (!_historyBar.IsVisible) return;
+
+        foreach (var entry in _history)
+        {
+            var btn = new Button
+            {
+                Content = entry.Label,
+                FontSize = 11,
+                Padding = new Avalonia.Thickness(8, 3)
+            };
+            btn.Classes.Add("toolBtn");
+            var bytes = entry.PngBytes;
+            btn.Click += (_, _) =>
+            {
+                var decoded = SKBitmap.Decode(bytes);
+                if (decoded is not null)
+                {
+                    _canvas.SetDocument(new EditorDocument(decoded));
+                    UpdateStatus();
+                }
+            };
+            _historyPanel.Children.Add(btn);
+        }
+    }
+
+    private void LoadPlaceholderIfEmpty()
+    {
+        if (_canvas.Document is not null) return;
+        var blank = new SKBitmap(800, 480, SKColorType.Bgra8888, SKAlphaType.Premul);
+        using (var c = new SKCanvas(blank))
+        {
+            c.Clear(new SKColor(15, 23, 42));
+        }
+        _canvas.SetDocument(new EditorDocument(blank));
+    }
+
+    private void UpdateStatus()
+    {
+        var doc = _canvas.Document;
+        if (doc is null)
+        {
+            _dimensionsText.Text = string.Empty;
+            return;
+        }
+        _dimensionsText.Text = $"{doc.Width} × {doc.Height} px";
+    }
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (e.Key == Key.Space)
+        {
+            _isSpaceDown = true;
+            UpdateCanvasCursor();
+            return;
+        }
+        if (e.Key == Key.Delete && _canvas.HasSelection)
+        {
+            _canvas.EraseSelectionToTransparent();
+            e.Handled = true;
+            return;
+        }
+        if (e.Key == Key.Escape && _canvas.HasSelection)
+        {
+            _canvas.ClearSelection();
+            e.Handled = true;
+            return;
+        }
+
+        bool ctrlOrCmd = e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta);
+        if (!ctrlOrCmd) return;
+
+        if (e.Key == Key.Z)
+        {
+            OnUndoClick(null, new RoutedEventArgs());
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Y)
+        {
+            OnRedoClick(null, new RoutedEventArgs());
+            e.Handled = true;
+        }
+        else if (e.Key == Key.C)
+        {
+            OnCopyClick(null, new RoutedEventArgs());
+            e.Handled = true;
+        }
+        else if (e.Key == Key.S)
+        {
+            OnSaveClick(null, new RoutedEventArgs());
+            e.Handled = true;
+        }
+        else if (e.Key == Key.O)
+        {
+            OnOpenClick(null, new RoutedEventArgs());
+            e.Handled = true;
+        }
+        else if (e.Key == Key.V)
+        {
+            OnPasteClick(null, new RoutedEventArgs());
+            e.Handled = true;
+        }
+        else if (e.Key == Key.D0 || e.Key == Key.NumPad0)
+        {
+            OnZoomActualClick(null, new RoutedEventArgs());
+            e.Handled = true;
+        }
+        else if (e.Key == Key.OemPlus || e.Key == Key.Add)
+        {
+            OnZoomInClick(null, new RoutedEventArgs());
+            e.Handled = true;
+        }
+        else if (e.Key == Key.OemMinus || e.Key == Key.Subtract)
+        {
+            OnZoomOutClick(null, new RoutedEventArgs());
+            e.Handled = true;
+        }
+    }
+
+    private void OnCanvasPointerWheelChanged(object? sender, PointerWheelEventArgs e)
+    {
+        bool ctrlOrCmd = e.KeyModifiers.HasFlag(KeyModifiers.Control) || e.KeyModifiers.HasFlag(KeyModifiers.Meta);
+        if (!ctrlOrCmd || Math.Abs(e.Delta.Y) < 0.001) return;
+
+        e.Handled = true;
+        _fitToWindow = false;
+        _btnZoomFit.Classes.Set("active", false);
+        _btnZoomActual.Classes.Set("active", false);
+        double factor = e.Delta.Y > 0 ? 1.15 : (1.0 / 1.15);
+        _canvas.SetZoomFactor(_canvas.ZoomFactor * factor);
+    }
+
+    protected override void OnKeyUp(KeyEventArgs e)
+    {
+        base.OnKeyUp(e);
+        if (e.Key == Key.Space)
+        {
+            _isSpaceDown = false;
+            UpdateCanvasCursor();
+        }
+    }
+
+    private void UpdateCanvasCursor()
+    {
+        if (_isPanning || _isSpaceDown || _canvas.ActiveTool == AnnotationTool.Pan)
+            _canvasScroll.Cursor = new Cursor(StandardCursorType.Hand);
+        else
+            _canvasScroll.Cursor = Cursor.Default;
+    }
+
+    private void OnCanvasScrollPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        var point = e.GetCurrentPoint(_canvasScroll);
+        bool isLeft = point.Properties.IsLeftButtonPressed;
+        bool isMiddle = point.Properties.IsMiddleButtonPressed;
+        bool shouldPan = isMiddle || (isLeft && (_isSpaceDown || _canvas.ActiveTool == AnnotationTool.Pan));
+        if (!shouldPan) return;
+
+        _isPanning = true;
+        _panStartPointer = point.Position;
+        _panStartOffset = _canvasScroll.Offset;
+        e.Pointer.Capture(_canvasScroll);
+        UpdateCanvasCursor();
+        e.Handled = true;
+    }
+
+    private void OnCanvasScrollPointerMoved(object? sender, PointerEventArgs e)
+    {
+        if (!_isPanning) return;
+        var current = e.GetPosition(_canvasScroll);
+        var delta = current - _panStartPointer;
+        _canvasScroll.Offset = new Vector(
+            Math.Max(0, _panStartOffset.X - delta.X),
+            Math.Max(0, _panStartOffset.Y - delta.Y));
+        e.Handled = true;
+    }
+
+    private void OnCanvasScrollPointerReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (!_isPanning) return;
+        _isPanning = false;
+        e.Pointer.Capture(null);
+        UpdateCanvasCursor();
+        e.Handled = true;
+    }
+
+    private void OnNewCaptureClick(object? sender, RoutedEventArgs e)
+    {
+        if (_onNewCapture is null) return;
+        Hide();
+        _onNewCapture();
+    }
+
+    private async void OnOpenClick(object? sender, RoutedEventArgs e)
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            AllowMultiple = false,
+            FileTypeFilter = new[]
+            {
+                new FilePickerFileType("Images") { Patterns = new[] { "*.png", "*.jpg", "*.jpeg", "*.webp", "*.bmp", "*.gif" } }
+            }
+        });
+        if (files.Count > 0)
+            LoadFromFile(files[0].Path.LocalPath);
+    }
+
+    private async void OnPasteClick(object? sender, RoutedEventArgs e)
+    {
+        if (_clipboard is null) return;
+        var bmp = await _clipboard.GetImageAsync();
+        if (bmp is not null)
+            LoadBitmap(bmp, markDirty: true);
+    }
+
+    private void OnUndoClick(object? sender, RoutedEventArgs e)
+    {
+        if (_canvas.Document?.Undo() == true)
+            _canvas.RefreshCanvas();
+    }
+
+    private void OnRedoClick(object? sender, RoutedEventArgs e)
+    {
+        if (_canvas.Document?.Redo() == true)
+            _canvas.RefreshCanvas();
+    }
+
+    private async void OnCopyClick(object? sender, RoutedEventArgs e)
+    {
+        if (_canvas.Document is null || _clipboard is null) return;
+        using var flat = _canvas.Document.RenderFlattened();
+        if (await _clipboard.CopyImageAsync(flat))
+            _statusText.Text = LocalizedStrings.Current.StatusCopied;
+    }
+
+    private void OnSaveClick(object? sender, RoutedEventArgs e)
+    {
+        if (_canvas.Document is null) return;
+        Directory.CreateDirectory(_settings.DefaultSaveDirectory);
+        string ext = _settings.DefaultFormat switch
+        {
+            ExportImageFormat.Jpeg => "jpg",
+            ExportImageFormat.WebP => "webp",
+            _ => "png"
+        };
+        string fileName = $"ShotDesk_{DateTime.Now:yyyyMMdd_HHmmss}.{ext}";
+        string fullPath = Path.Combine(_settings.DefaultSaveDirectory, fileName);
+        var skFmt = _settings.DefaultFormat switch
+        {
+            ExportImageFormat.Jpeg => SKEncodedImageFormat.Jpeg,
+            ExportImageFormat.WebP => SKEncodedImageFormat.Webp,
+            _ => SKEncodedImageFormat.Png
+        };
+        _canvas.Document.SaveToFile(fullPath, skFmt, _settings.JpegQuality);
+        _statusText.Text = $"{LocalizedStrings.Current.StatusSaved} {fullPath}";
+    }
+
+    private async void OnSaveAsClick(object? sender, RoutedEventArgs e)
+    {
+        if (_canvas.Document is null) return;
+        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            SuggestedFileName = $"ShotDesk_{DateTime.Now:yyyyMMdd_HHmmss}.png",
+            DefaultExtension = "png",
+            FileTypeChoices = new[]
+            {
+                new FilePickerFileType("PNG") { Patterns = new[] { "*.png" } },
+                new FilePickerFileType("JPEG") { Patterns = new[] { "*.jpg", "*.jpeg" } },
+                new FilePickerFileType("WebP") { Patterns = new[] { "*.webp" } }
+            }
+        });
+
+        if (file is null) return;
+        var path = file.Path.LocalPath;
+        var skFmt = path.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".jpeg", StringComparison.OrdinalIgnoreCase)
+            ? SKEncodedImageFormat.Jpeg
+            : path.EndsWith(".webp", StringComparison.OrdinalIgnoreCase)
+                ? SKEncodedImageFormat.Webp
+                : SKEncodedImageFormat.Png;
+
+        _canvas.Document.SaveToFile(path, skFmt, _settings.JpegQuality);
+        _statusText.Text = $"{LocalizedStrings.Current.StatusSaved} {path}";
+    }
+
+    private void OnToolClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button btn || btn.Tag is not string tag) return;
+        if (!Enum.TryParse<AnnotationTool>(tag, out var tool)) return;
+
+        _canvas.ActiveTool = tool;
+        foreach (var b in _toolButtons)
+            b.Classes.Set("active", ReferenceEquals(b, btn));
+        UpdateCanvasCursor();
+    }
+
+    private void OnColorClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button btn || btn.Tag is not string hex) return;
+        if (SKColor.TryParse(hex, out var color))
+            _canvas.ActiveColor = color;
+    }
+
+    private void OnEraseTransparentClick(object? sender, RoutedEventArgs e) =>
+        _canvas.EraseSelectionToTransparent();
+
+    private void OnFillColorClick(object? sender, RoutedEventArgs e) =>
+        _canvas.FillSelectionWithColor();
+
+    private void OnSmartFillClick(object? sender, RoutedEventArgs e) =>
+        _canvas.SmartFillSelection();
+
+    private void OnAutoTrimClick(object? sender, RoutedEventArgs e)
+    {
+        if (_canvas.Document is null) return;
+        if (_canvas.Document.AutoTrim())
+        {
+            _canvas.RefreshCanvas();
+            _statusText.Text = LocalizedStrings.Current.StatusTrimmed;
+        }
+        else
+        {
+            _statusText.Text = LocalizedStrings.Current.StatusNoTrim;
+        }
+    }
+
+    private void OnBeautifyClick(object? sender, RoutedEventArgs e)
+    {
+        if (_canvas.Document is null) return;
+        _canvas.Document.ApplyBeautify();
+        _canvas.RefreshCanvas();
+        _statusText.Text = LocalizedStrings.Current.StatusBeautified;
+    }
+
+    private async void OnBorderClick(object? sender, RoutedEventArgs e)
+    {
+        if (_canvas.Document is null) return;
+        var dlg = new BorderPromptWindow(_canvas.ActiveColor);
+        var result = await dlg.ShowDialog<(int Thickness, SKColor Color)?>(this);
+        if (result is { } border && _canvas.Document.AddBorder(border.Thickness, border.Color))
+            _canvas.RefreshCanvas();
+    }
+
+    private async void OnTornEdgeClick(object? sender, RoutedEventArgs e)
+    {
+        if (_canvas.Document is null) return;
+        var dlg = new TornEdgeWindow();
+        var result = await dlg.ShowDialog<(TornEdgeSides Sides, int Depth)?>(this);
+        if (result is { } torn && _canvas.Document.ApplyTornEdge(torn.Sides, torn.Depth))
+            _canvas.RefreshCanvas();
+    }
+
+    private async void OnCutoutClick(object? sender, RoutedEventArgs e)
+    {
+        if (_canvas.Document is null) return;
+        var dlg = new CutoutWindow(_canvas.Document.Width, _canvas.Document.Height, _canvas.SelectionRect);
+        var result = await dlg.ShowDialog<(CutoutDirection Dir, int Start, int End, CutoutSeamStyle Style)?>(this);
+        if (result is { } cut && _canvas.Document.CutoutStrip(cut.Dir, cut.Start, cut.End, cut.Style))
+        {
+            _canvas.ClearSelection();
+            _canvas.RefreshCanvas();
+        }
+    }
+
+    private async void OnResizeClick(object? sender, RoutedEventArgs e)
+    {
+        if (_canvas.Document is null) return;
+        var dlg = new ResizePromptWindow(_canvas.Document.Width, _canvas.Document.Height);
+        var result = await dlg.ShowDialog<(int Width, int Height)?>(this);
+        if (result is { } size && _canvas.Document.Resize(size.Width, size.Height))
+            _canvas.RefreshCanvas();
+    }
+
+    private async void OnExactCropClick(object? sender, RoutedEventArgs e)
+    {
+        if (_canvas.Document is null) return;
+        var dlg = new AnchorCropWindow(_canvas.Document.Width, _canvas.Document.Height);
+        var result = await dlg.ShowDialog<(int Width, int Height, CropAnchor Anchor)?>(this);
+        if (result is { } spec && _canvas.Document.CropByAnchor(spec.Width, spec.Height, spec.Anchor))
+            _canvas.RefreshCanvas();
+    }
+
+    private void OnStrokeWidthClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button btn && btn.Tag is string s && float.TryParse(s, System.Globalization.CultureInfo.InvariantCulture, out float width))
+            _canvas.ActiveStrokeWidth = width;
+    }
+
+    private void OnSettingsClick(object? sender, RoutedEventArgs e) =>
+        _onOpenSettings?.Invoke();
+
+    private void OnZoomInClick(object? sender, RoutedEventArgs e)
+    {
+        _fitToWindow = false;
+        _btnZoomFit.Classes.Set("active", false);
+        _btnZoomActual.Classes.Set("active", false);
+        _canvas.SetZoomFactor(_canvas.ZoomFactor * 1.25);
+    }
+
+    private void OnZoomOutClick(object? sender, RoutedEventArgs e)
+    {
+        _fitToWindow = false;
+        _btnZoomFit.Classes.Set("active", false);
+        _btnZoomActual.Classes.Set("active", false);
+        _canvas.SetZoomFactor(_canvas.ZoomFactor / 1.25);
+    }
+
+    private void OnZoomActualClick(object? sender, RoutedEventArgs e)
+    {
+        _fitToWindow = false;
+        _btnZoomFit.Classes.Set("active", false);
+        _btnZoomActual.Classes.Set("active", true);
+        _canvas.SetZoomFactor(1.0);
+    }
+
+    private void OnZoomFitClick(object? sender, RoutedEventArgs e)
+    {
+        _fitToWindow = true;
+        _btnZoomFit.Classes.Set("active", true);
+        _btnZoomActual.Classes.Set("active", false);
+        ApplyFitZoom();
+    }
+
+    private void ApplyFitZoom()
+    {
+        var doc = _canvas.Document;
+        if (doc is null || doc.Width <= 0 || doc.Height <= 0) return;
+
+        double availW = Math.Max(100, _canvasScroll.Bounds.Width - 64);
+        double availH = Math.Max(100, _canvasScroll.Bounds.Height - 64);
+        double scale = Math.Min(availW / doc.Width, availH / doc.Height);
+        _canvas.SetZoomFactor(scale);
+    }
+
+    private async void OnOcrClick(object? sender, RoutedEventArgs e)
+    {
+        if (_canvas.Document is null || _ocrService is null) return;
+        using var flat = _canvas.Document.RenderFlattened();
+        string text = await _ocrService.RecognizeTextAsync(flat);
+        if (!string.IsNullOrWhiteSpace(text) && _clipboard is not null)
+            await _clipboard.CopyTextAsync(text);
+
+        var dlg = new OcrResultWindow(text, _clipboard);
+        await dlg.ShowDialog(this);
+    }
+
+    public void ForceClose()
+    {
+        _allowCloseImmediately = true;
+        Close();
+    }
+
+    protected override void OnClosing(WindowClosingEventArgs e)
+    {
+        if (_allowCloseImmediately || _canvas.Document is not { IsDirty: true })
+        {
+            base.OnClosing(e);
+            return;
+        }
+
+        e.Cancel = true;
+        if (_isPromptingClose) return;
+        _ = HandleUnsavedCloseAsync();
+    }
+
+    private async Task HandleUnsavedCloseAsync()
+    {
+        _isPromptingClose = true;
+        try
+        {
+            var dlg = new ConfirmSaveWindow();
+            var choice = await dlg.ShowDialog<SavePromptChoice>(this);
+            if (choice == SavePromptChoice.Cancel)
+                return;
+
+            if (choice == SavePromptChoice.Save)
+                OnSaveClick(null, new RoutedEventArgs());
+
+            _allowCloseImmediately = true;
+            Close();
+        }
+        finally
+        {
+            _isPromptingClose = false;
+        }
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        base.OnClosed(e);
+        _history.Clear();
+        _historyPanel.Children.Clear();
+        _canvas.SetDocument(null);
+    }
+}

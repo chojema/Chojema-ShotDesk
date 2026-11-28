@@ -16,6 +16,8 @@ coverage/
 # macOS
 .DS_Store
 *.app/
+# Case-insensitive file systems would otherwise match the ShotDesk.App source project.
+!src/ShotDesk.App/
 *.dmg
 
 # Windows

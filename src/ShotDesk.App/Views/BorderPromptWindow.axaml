@@ -1,0 +1,28 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="ShotDesk.App.Views.BorderPromptWindow"
+        Width="340"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        Background="#0F172A">
+  <StackPanel Margin="20" Spacing="14">
+    <TextBlock Name="HeaderLabel" Classes="dialogHeader" />
+    <StackPanel Spacing="4">
+      <TextBlock Name="ThicknessLabel" Foreground="#CBD5E1" FontSize="12" />
+      <TextBox Name="ThicknessBox" Text="4" />
+    </StackPanel>
+    <StackPanel Orientation="Horizontal" Spacing="8">
+      <Button Width="26" Height="26" CornerRadius="13" Background="#EF4444" BorderBrush="#FFFFFF" BorderThickness="1.5" Tag="#EF4444" Click="OnColorPick" />
+      <Button Width="26" Height="26" CornerRadius="13" Background="#38BDF8" BorderBrush="#475569" BorderThickness="1" Tag="#38BDF8" Click="OnColorPick" />
+      <Button Width="26" Height="26" CornerRadius="13" Background="#F59E0B" BorderBrush="#475569" BorderThickness="1" Tag="#F59E0B" Click="OnColorPick" />
+      <Button Width="26" Height="26" CornerRadius="13" Background="#F8FAFC" BorderBrush="#475569" BorderThickness="1" Tag="#F8FAFC" Click="OnColorPick" />
+      <Button Width="26" Height="26" CornerRadius="13" Background="#0F172A" BorderBrush="#475569" BorderThickness="1" Tag="#0F172A" Click="OnColorPick" />
+      <Button Width="26" Height="26" CornerRadius="13" Background="#64748B" BorderBrush="#475569" BorderThickness="1" Tag="#64748B" Click="OnColorPick" />
+    </StackPanel>
+    <StackPanel Classes="dialogFooter" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button Name="CancelBtn" IsCancel="True" Classes="toolBtn" Click="OnCancelClick" />
+      <Button Name="OkBtn" IsDefault="True" Classes="primaryBtn" Click="OnOkClick" />
+    </StackPanel>
+  </StackPanel>
+</Window>

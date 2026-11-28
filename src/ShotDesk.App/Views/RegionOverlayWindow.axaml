@@ -1,0 +1,55 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="ShotDesk.App.Views.RegionOverlayWindow"
+        Title="Region Capture"
+        SystemDecorations="None"
+        Topmost="True"
+        ShowInTaskbar="False"
+        Background="#44000000"
+        TransparencyLevelHint="Transparent"
+        CanResize="False"
+        Cursor="Cross">
+  <Canvas Name="OverlayCanvas" Background="Transparent">
+    <Border Name="SmartTargetBox"
+            IsVisible="False"
+            BorderBrush="#F59E0B"
+            BorderThickness="2.5"
+            Background="#16F59E0B" />
+    <Border Name="SelectionBox"
+            IsVisible="False"
+            BorderBrush="#38BDF8"
+            BorderThickness="2"
+            Background="#1838BDF8" />
+    <Border Name="SizeBadge"
+            IsVisible="False"
+            Background="#CC0F172A"
+            BorderBrush="#38BDF8"
+            BorderThickness="1"
+            CornerRadius="4"
+            Padding="8,4">
+      <TextBlock Name="SizeText" Foreground="#F8FAFC" FontSize="12" FontWeight="SemiBold" />
+    </Border>
+    <Border Name="LoupePanel"
+            IsVisible="False"
+            Background="#E60F172A"
+            BorderBrush="#38BDF8"
+            BorderThickness="1.5"
+            CornerRadius="8"
+            Padding="6">
+      <StackPanel Spacing="4">
+        <Image Name="LoupeImage" Width="96" Height="96" Stretch="Fill" RenderOptions.BitmapInterpolationMode="None" />
+        <TextBlock Name="LoupeInfo" Foreground="#E2E8F0" FontSize="11" HorizontalAlignment="Center" />
+      </StackPanel>
+    </Border>
+    <Border Name="HintBanner"
+            Canvas.Left="24"
+            Canvas.Top="24"
+            Background="#CC0F172A"
+            BorderBrush="#334155"
+            BorderThickness="1"
+            CornerRadius="6"
+            Padding="12,8">
+      <TextBlock Name="HintText" Foreground="#F8FAFC" FontSize="13" />
+    </Border>
+  </Canvas>
+</Window>

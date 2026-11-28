@@ -1,0 +1,203 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="ShotDesk.App.Views.SettingsWindow"
+        Width="700"
+        Height="520"
+        MinWidth="620"
+        MinHeight="460"
+        WindowStartupLocation="CenterScreen"
+        Background="#0B1220"
+        Icon="avares://ChojemaShotDesk/Assets/shotdesk.png">
+  <Window.Styles>
+    <Style Selector="Button.navBtn">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="#94A3B8" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="14,10" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+    <Style Selector="Button.navBtn:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#1E293B" />
+      <Setter Property="TextElement.Foreground" Value="#F8FAFC" />
+    </Style>
+    <Style Selector="Button.navBtn.active">
+      <Setter Property="Background" Value="#0F2942" />
+      <Setter Property="Foreground" Value="#38BDF8" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Border.card">
+      <Setter Property="Background" Value="#111827" />
+      <Setter Property="BorderBrush" Value="#1E293B" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Padding" Value="16" />
+    </Style>
+    <Style Selector="Button.linkBtn">
+      <Setter Property="Background" Value="#1E293B" />
+      <Setter Property="Foreground" Value="#38BDF8" />
+      <Setter Property="BorderBrush" Value="#334155" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="14,9" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+      <Setter Property="FontSize" Value="13" />
+    </Style>
+    <Style Selector="Button.linkBtn:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#263549" />
+    </Style>
+  </Window.Styles>
+
+  <Grid RowDefinitions="*,Auto">
+    <Grid Grid.Row="0" ColumnDefinitions="195,*">
+      <!-- Left Sidebar -->
+      <Border Grid.Column="0" Background="#0F172A" BorderBrush="#1E293B" BorderThickness="0,0,1,0" Padding="14,18">
+        <StackPanel Spacing="6">
+          <StackPanel Orientation="Horizontal" Spacing="10" Margin="6,0,0,16">
+            <Image Source="avares://ChojemaShotDesk/Assets/shotdesk.png" Width="26" Height="26" />
+            <TextBlock Text="ShotDesk" Foreground="#F8FAFC" FontSize="15" FontWeight="Bold" VerticalAlignment="Center" />
+          </StackPanel>
+          <Button Name="NavGeneral" Classes="navBtn active" Tag="0" Click="OnNavClick" />
+          <Button Name="NavCapture" Classes="navBtn" Tag="1" Click="OnNavClick" />
+          <Button Name="NavHotkeys" Classes="navBtn" Tag="2" Click="OnNavClick" />
+          <Button Name="NavAbout" Classes="navBtn" Tag="3" Click="OnNavClick" />
+        </StackPanel>
+      </Border>
+
+      <!-- Right Content Area -->
+      <ScrollViewer Grid.Column="1" Padding="24,22">
+        <StackPanel Spacing="16">
+          <!-- Tab 0: General -->
+          <StackPanel Name="PanelGeneral" Spacing="14" IsVisible="True">
+            <TextBlock Name="GeneralTitle" Foreground="#F8FAFC" FontSize="18" FontWeight="Bold" />
+
+            <Border Classes="card">
+              <StackPanel Spacing="12">
+                <StackPanel Spacing="5">
+                  <TextBlock Name="LangLabel" Foreground="#CBD5E1" FontSize="12" FontWeight="SemiBold" />
+                  <ComboBox Name="LangCombo" HorizontalAlignment="Stretch">
+                    <ComboBoxItem Content="한국어 (Korean)" Tag="ko" />
+                    <ComboBoxItem Content="English" Tag="en" />
+                  </ComboBox>
+                </StackPanel>
+
+                <StackPanel Spacing="5">
+                  <TextBlock Name="FolderLabel" Foreground="#CBD5E1" FontSize="12" FontWeight="SemiBold" />
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBox Name="FolderBox" Grid.Column="0" Margin="0,0,8,0" />
+                    <Button Name="BrowseFolderBtn" Grid.Column="1" Classes="toolBtn" Click="OnBrowseFolderClick" />
+                  </Grid>
+                </StackPanel>
+
+                <StackPanel Spacing="5">
+                  <TextBlock Name="FormatLabel" Foreground="#CBD5E1" FontSize="12" FontWeight="SemiBold" />
+                  <ComboBox Name="FormatCombo" HorizontalAlignment="Stretch">
+                    <ComboBoxItem Content="PNG" Tag="Png" />
+                    <ComboBoxItem Content="JPEG" Tag="Jpeg" />
+                    <ComboBoxItem Content="WebP" Tag="WebP" />
+                  </ComboBox>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+
+            <Border Classes="card">
+              <StackPanel Spacing="10">
+                <CheckBox Name="CopyCheck" Foreground="#E2E8F0" />
+                <CheckBox Name="OpenEditorCheck" Foreground="#E2E8F0" />
+                <CheckBox Name="StartupCheck" Foreground="#E2E8F0" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+
+          <!-- Tab 1: Capture & Widget -->
+          <StackPanel Name="PanelCapture" Spacing="14" IsVisible="False">
+            <TextBlock Name="CaptureTitle" Foreground="#F8FAFC" FontSize="18" FontWeight="Bold" />
+
+            <Border Classes="card">
+              <StackPanel Spacing="12">
+                <CheckBox Name="RoundedCornersCheck" Foreground="#E2E8F0" />
+                <CheckBox Name="ShadowCheck" Foreground="#E2E8F0" />
+                <StackPanel Spacing="5" Margin="0,4,0,0">
+                  <TextBlock Name="DelayLabel" Foreground="#CBD5E1" FontSize="12" FontWeight="SemiBold" />
+                  <ComboBox Name="DelayCombo" HorizontalAlignment="Stretch">
+                    <ComboBoxItem Content="0s" Tag="0" />
+                    <ComboBoxItem Content="3s" Tag="3" />
+                    <ComboBoxItem Content="5s" Tag="5" />
+                    <ComboBoxItem Content="10s" Tag="10" />
+                  </ComboBox>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+
+            <Border Classes="card">
+              <StackPanel Spacing="12">
+                <CheckBox Name="FloatingWidgetCheck" Foreground="#E2E8F0" />
+                <StackPanel Spacing="5">
+                  <TextBlock Name="WidgetShapeLabel" Foreground="#CBD5E1" FontSize="12" FontWeight="SemiBold" />
+                  <ComboBox Name="WidgetShapeCombo" HorizontalAlignment="Stretch">
+                    <ComboBoxItem Tag="Horizontal" />
+                    <ComboBoxItem Tag="Vertical" />
+                    <ComboBoxItem Tag="Square" />
+                  </ComboBox>
+                </StackPanel>
+                <CheckBox Name="WidgetTopmostCheck" Foreground="#E2E8F0" />
+                <CheckBox Name="FullscreenHideCheck" Foreground="#E2E8F0" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+
+          <!-- Tab 2: Hotkeys -->
+          <StackPanel Name="PanelHotkeys" Spacing="14" IsVisible="False">
+            <TextBlock Name="HotkeysTitle" Foreground="#F8FAFC" FontSize="18" FontWeight="Bold" />
+            <Border Classes="card">
+              <Grid ColumnDefinitions="150,*" RowDefinitions="Auto,Auto,Auto,Auto">
+                <TextBlock Name="HkRegionLabel" Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Foreground="#CBD5E1" FontSize="13" Margin="0,0,12,10" />
+                <TextBox Name="HkRegionBox" Grid.Row="0" Grid.Column="1" Margin="0,0,0,10" />
+                <TextBlock Name="HkFullLabel" Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" Foreground="#CBD5E1" FontSize="13" Margin="0,0,12,10" />
+                <TextBox Name="HkFullBox" Grid.Row="1" Grid.Column="1" Margin="0,0,0,10" />
+                <TextBlock Name="HkWindowLabel" Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" Foreground="#CBD5E1" FontSize="13" Margin="0,0,12,10" />
+                <TextBox Name="HkWindowBox" Grid.Row="2" Grid.Column="1" Margin="0,0,0,10" />
+                <TextBlock Name="HkOcrLabel" Grid.Row="3" Grid.Column="0" VerticalAlignment="Center" Foreground="#CBD5E1" FontSize="13" Margin="0,0,12,0" />
+                <TextBox Name="HkOcrBox" Grid.Row="3" Grid.Column="1" />
+              </Grid>
+            </Border>
+          </StackPanel>
+
+          <!-- Tab 3: About -->
+          <StackPanel Name="PanelAbout" Spacing="14" IsVisible="False">
+            <TextBlock Name="AboutTitle" Foreground="#F8FAFC" FontSize="18" FontWeight="Bold" />
+            <Border Classes="card">
+              <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+                <Image Source="avares://ChojemaShotDesk/Assets/shotdesk.png" Width="64" Height="64" />
+                <StackPanel VerticalAlignment="Center" Spacing="4">
+                  <TextBlock Text="Chojema ShotDesk" Foreground="#F8FAFC" FontSize="18" FontWeight="Bold" />
+                  <TextBlock Name="VersionText" Foreground="#38BDF8" FontSize="13" FontWeight="SemiBold" />
+                  <TextBlock Text="Chulwoo Park, 2026" Foreground="#CBD5E1" FontSize="13" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+
+            <Border Classes="card">
+              <StackPanel Spacing="10">
+                <Button Name="GithubLinkBtn" Classes="linkBtn" Click="OnOpenGithubClick" />
+                <Button Name="AppParkLinkBtn" Classes="linkBtn" Click="OnOpenAppParkClick" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+
+    <!-- Fixed Bottom Footer -->
+    <Border Grid.Row="1" Background="#0F172A" BorderBrush="#1E293B" BorderThickness="0,1,0,0" Padding="20,12">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
+        <Button Name="CancelBtn" IsCancel="True" Classes="toolBtn" MinWidth="88" HorizontalContentAlignment="Center" Click="OnCancelClick" />
+        <Button Name="SaveBtn" IsDefault="True" Classes="primaryBtn" MinWidth="100" HorizontalContentAlignment="Center" Click="OnSaveClick" />
+      </StackPanel>
+    </Border>
+  </Grid>
+</Window>

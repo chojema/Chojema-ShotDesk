@@ -1,0 +1,17 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="ShotDesk.App.Views.TextPromptWindow"
+        Width="360"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False"
+        Background="#0F172A">
+  <StackPanel Margin="20" Spacing="12">
+    <TextBlock Name="PromptLabel" Classes="dialogHeader" />
+    <TextBox Name="InputBox" Watermark="..." />
+    <StackPanel Classes="dialogFooter" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+      <Button Name="CancelButton" Classes="toolBtn" Click="OnCancelClick" />
+      <Button Name="OkButton" Classes="primaryBtn" Click="OnOkClick" />
+    </StackPanel>
+  </StackPanel>
+</Window>

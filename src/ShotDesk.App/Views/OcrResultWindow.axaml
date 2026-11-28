@@ -1,0 +1,16 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="ShotDesk.App.Views.OcrResultWindow"
+        Width="520"
+        Height="360"
+        WindowStartupLocation="CenterScreen"
+        Background="#0F172A">
+  <Grid RowDefinitions="Auto,*,Auto" Margin="20">
+    <TextBlock Name="HeaderLabel" Grid.Row="0" Classes="dialogHeader" Margin="0,0,0,10" />
+    <TextBox Name="ResultBox" Grid.Row="1" AcceptsReturn="True" TextWrapping="Wrap" />
+    <StackPanel Grid.Row="2" Classes="dialogFooter" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,12,0,0">
+      <Button Name="CloseBtn" Classes="toolBtn" IsCancel="True" Click="OnCloseClick" />
+      <Button Name="CopyBtn" Classes="primaryBtn" Click="OnCopyClick" />
+    </StackPanel>
+  </Grid>
+</Window>
