@@ -48,16 +48,18 @@ public sealed class CaptureResult : IDisposable
     private SKBitmap? _bitmap;
     private bool _disposed;
 
-    public CaptureResult(SKBitmap bitmap, CaptureMode mode, PixelRect bounds)
+    public CaptureResult(SKBitmap bitmap, CaptureMode mode, PixelRect bounds, bool isPartial = false)
     {
         _bitmap = bitmap ?? throw new ArgumentNullException(nameof(bitmap));
         Mode = mode;
         Bounds = bounds;
+        IsPartial = isPartial;
         CapturedAt = DateTimeOffset.Now;
     }
 
     public CaptureMode Mode { get; }
     public PixelRect Bounds { get; }
+    public bool IsPartial { get; }
     public DateTimeOffset CapturedAt { get; }
 
     public SKBitmap Bitmap => _disposed

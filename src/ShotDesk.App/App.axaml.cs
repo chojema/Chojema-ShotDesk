@@ -130,7 +130,7 @@ public partial class App : Application
         menu.Items.Add(new NativeMenuItemSeparator());
 
         var editorItem = new NativeMenuItem(L.TrayOpenEditor);
-        editorItem.Click += (_, _) => OpenEditor(null);
+        editorItem.Click += (_, _) => OpenEditor();
         menu.Items.Add(editorItem);
 
         var folderItem = new NativeMenuItem(L.TrayOpenCaptureFolder);
@@ -159,7 +159,11 @@ public partial class App : Application
         menu.Items.Add(new NativeMenuItemSeparator());
 
         var exitItem = new NativeMenuItem(L.TrayExit);
-        exitItem.Click += (_, _) => _desktop?.Shutdown();
+        exitItem.Click += async (_, _) =>
+        {
+            if (_editorWindow is null || await _editorWindow.TryCloseAsync())
+                _desktop?.Shutdown();
+        };
         menu.Items.Add(exitItem);
 
         WindowIcon? trayBmp = null;
@@ -240,7 +244,7 @@ public partial class App : Application
                         _ = TriggerActiveWindowCaptureAsync();
                         break;
                     default:
-                        OpenEditor(null);
+                        OpenEditor();
                         break;
                 }
             });
@@ -387,21 +391,27 @@ public partial class App : Application
     {
         if (result is null) return;
 
+        if (result.IsPartial)
+        {
+            await OpenEditor().LoadBitmapAsync(result.DetachBitmap(), statusMessage: LocalizedStrings.Current.StatusPartialScrollCapture);
+            return;
+        }
+
         if (_settings.CopyToClipboardAfterCapture && _clipboardService is not null)
             await _clipboardService.CopyImageAsync(result.Bitmap);
 
         if (_settings.OpenEditorAfterCapture)
-            OpenEditor(result);
+            await OpenEditor().LoadBitmapAsync(result.DetachBitmap());
     }
 
-    public void OpenEditor(CaptureResult? capture)
+    private EditorWindow OpenEditor()
     {
         if (_editorWindow is null)
         {
             _editorWindow = new EditorWindow(
                 _settings,
                 _clipboardService,
-                () => _ = TriggerRegionCaptureAsync(),
+                TriggerRegionCaptureAsync,
                 () => _ = OpenSettingsAsync(),
                 _ocrService);
             _editorWindow.Closed += (_, _) =>
@@ -412,11 +422,9 @@ public partial class App : Application
             };
         }
 
-        if (capture is not null)
-            _editorWindow.LoadBitmap(capture.DetachBitmap());
-
         _editorWindow.Show();
         _editorWindow.Activate();
+        return _editorWindow;
     }
 
     private async Task OpenSettingsAsync(int initialTab = 0)
@@ -502,7 +510,7 @@ public partial class App : Application
                     () => _ = TriggerRegionCaptureAsync(),
                     () => _ = TriggerFullScreenCaptureAsync(),
                     () => _ = TriggerActiveWindowCaptureAsync(),
-                    () => OpenEditor(null),
+                    () => OpenEditor(),
                     () => SetFloatingWidgetEnabled(false),
                     SetCaptureDelay);
             }

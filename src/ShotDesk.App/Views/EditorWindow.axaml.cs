@@ -16,10 +16,13 @@ namespace ShotDesk.App.Views;
 
 public partial class EditorWindow : Window
 {
+    private const double CanvasMargin = 28;
+    private const double PanMargin = 96;
+
     private readonly AppSettings _settings;
     private readonly IClipboardService? _clipboard;
     private readonly IOcrService? _ocrService;
-    private readonly Action? _onNewCapture;
+    private readonly Func<Task>? _onNewCapture;
     private readonly Action? _onOpenSettings;
     private readonly SkiaEditorCanvas _canvas;
     private readonly TextBlock _statusText;
@@ -30,6 +33,7 @@ public partial class EditorWindow : Window
     private readonly Border _historyBar;
     private readonly StackPanel _historyPanel;
     private readonly ScrollViewer _canvasScroll;
+    private readonly Border _canvasFrame;
     private readonly TextBlock _zoomText;
     private readonly Button _btnZoomFit;
     private readonly Button _btnZoomActual;
@@ -37,20 +41,21 @@ public partial class EditorWindow : Window
     private readonly List<Button> _toolButtons = new();
     private bool _fitToWindow;
     private bool _allowCloseImmediately;
-    private bool _isPromptingClose;
+    private bool _isPromptingSave;
+    private bool _isClosed;
     private bool _isSpaceDown;
     private bool _isPanning;
     private Point _panStartPointer;
     private Vector _panStartOffset;
 
-    public EditorWindow() : this(new AppSettings(), null, () => { })
+    public EditorWindow() : this(new AppSettings(), null, () => Task.CompletedTask)
     {
     }
 
     public EditorWindow(
         AppSettings settings,
         IClipboardService? clipboard,
-        Action? onNewCapture,
+        Func<Task>? onNewCapture,
         Action? onOpenSettings = null,
         IOcrService? ocrService = null)
     {
@@ -85,6 +90,7 @@ public partial class EditorWindow : Window
         _historyBar = this.FindControl<Border>("HistoryBar")!;
         _historyPanel = this.FindControl<StackPanel>("HistoryPanel")!;
         _canvasScroll = this.FindControl<ScrollViewer>("CanvasScrollViewer")!;
+        _canvasFrame = this.FindControl<Border>("CanvasFrame")!;
         _zoomText = this.FindControl<TextBlock>("ZoomText")!;
         _btnZoomFit = this.FindControl<Button>("BtnZoomFit")!;
         _btnZoomActual = this.FindControl<Button>("BtnZoomActual")!;
@@ -96,14 +102,15 @@ public partial class EditorWindow : Window
         };
         _canvas.DocumentChanged += (_, _) =>
         {
-            if (_fitToWindow) ApplyFitZoom();
+            UpdateCanvasLayout();
             UpdateStatus();
         };
-        _canvas.ZoomChanged += (_, z) => _zoomText.Text = $"{Math.Round(z * 100)}%";
-        _canvasScroll.SizeChanged += (_, _) =>
+        _canvas.ZoomChanged += (_, z) =>
         {
-            if (_fitToWindow) ApplyFitZoom();
+            _zoomText.Text = $"{Math.Round(z * 100)}%";
+            UpdateCanvasMargin();
         };
+        _canvasScroll.SizeChanged += (_, _) => UpdateCanvasLayout();
         _canvasScroll.AddHandler(PointerWheelChangedEvent, OnCanvasPointerWheelChanged, RoutingStrategies.Tunnel);
         _canvasScroll.AddHandler(PointerPressedEvent, OnCanvasScrollPointerPressed, RoutingStrategies.Tunnel);
         _canvasScroll.AddHandler(PointerMovedEvent, OnCanvasScrollPointerMoved, RoutingStrategies.Tunnel);
@@ -243,52 +250,70 @@ public partial class EditorWindow : Window
         _toolButtons.Add(btn);
     }
 
-    public void LoadBitmap(SKBitmap bitmap, bool markDirty = true)
+    public async Task<bool> LoadBitmapAsync(SKBitmap bitmap, bool markDirty = true, bool fromHistory = false, string? statusMessage = null)
     {
-        AddToHistory(bitmap);
-        var doc = new EditorDocument(bitmap);
-        if (markDirty) doc.MarkDirty();
-        SetEmptyState(false);
-        _canvas.SetDocument(doc);
-        // Open large images fitted to the window; ApplyFitZoom never enlarges past 100%.
-        _fitToWindow = true;
-        _btnZoomFit.Classes.Set("active", true);
-        _btnZoomActual.Classes.Set("active", false);
-        ApplyFitZoom();
-        UpdateStatus();
+        EditorDocument? pending = new EditorDocument(bitmap);
+        try
+        {
+            if (!await ConfirmDocumentChangeAsync()) return false;
+
+            if (!fromHistory) AddToHistory(bitmap);
+            if (markDirty) pending.MarkDirty();
+            SetEmptyState(false);
+            var document = pending;
+            pending = null;
+            _canvas.SetDocument(document);
+            if (!fromHistory)
+            {
+                _fitToWindow = true;
+                _btnZoomFit.Classes.Set("active", true);
+                _btnZoomActual.Classes.Set("active", false);
+                ApplyFitZoom();
+            }
+            UpdateStatus();
+            if (statusMessage is not null)
+            {
+                _statusText.Text = statusMessage;
+                ToolTip.SetTip(_statusText, statusMessage);
+            }
+            return true;
+        }
+        finally
+        {
+            pending?.Dispose();
+        }
     }
 
     private void SetEmptyState(bool empty)
     {
         this.FindControl<StackPanel>("EmptyState")!.IsVisible = empty;
-        this.FindControl<Border>("CanvasFrame")!.IsVisible = !empty;
+        _canvasFrame.IsVisible = !empty;
         UpdateStatus();
     }
 
-    public bool LoadFromFile(string filePath)
+    public Task LoadFromFileAsync(string filePath) => LoadFilesAsync([filePath]);
+
+    private async Task LoadFilesAsync(IEnumerable<string> paths)
     {
-        if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath))
-            return false;
+        foreach (string path in paths)
+        {
+            if (!File.Exists(path)) continue;
+            var decoded = SKBitmap.Decode(path);
+            if (decoded is null) continue;
 
-        var decoded = SKBitmap.Decode(filePath);
-        if (decoded is null)
-            return false;
-
-        LoadBitmap(decoded, markDirty: false);
-        _statusText.Text = Path.GetFileName(filePath);
-        ToolTip.SetTip(_statusText, filePath);
-        return true;
+            if (await LoadBitmapAsync(decoded, markDirty: false))
+            {
+                _statusText.Text = Path.GetFileName(path);
+                ToolTip.SetTip(_statusText, path);
+            }
+            return;
+        }
     }
 
-    private void OnDrop(object? sender, DragEventArgs e)
+    private async void OnDrop(object? sender, DragEventArgs e)
     {
-        var files = e.Data.GetFiles();
-        if (files is null) return;
-        foreach (var f in files)
-        {
-            if (LoadFromFile(f.Path.LocalPath))
-                break;
-        }
+        if (e.Data.GetFiles() is { } files)
+            await LoadFilesAsync(files.Select(file => file.Path.LocalPath));
     }
 
     private void AddToHistory(SKBitmap bitmap)
@@ -321,16 +346,11 @@ public partial class EditorWindow : Window
             };
             btn.Classes.Add("toolBtn");
             var bytes = entry.PngBytes;
-            btn.Click += (_, _) =>
+            btn.Click += async (_, _) =>
             {
                 var decoded = SKBitmap.Decode(bytes);
                 if (decoded is not null)
-                {
-                    SetEmptyState(false);
-                    _canvas.SetDocument(new EditorDocument(decoded));
-                    if (_fitToWindow) ApplyFitZoom();
-                    UpdateStatus();
-                }
+                    await LoadBitmapAsync(decoded, markDirty: false, fromHistory: true);
             };
             _historyPanel.Children.Add(btn);
         }
@@ -498,11 +518,22 @@ public partial class EditorWindow : Window
         e.Handled = true;
     }
 
-    private void OnNewCaptureClick(object? sender, RoutedEventArgs e)
+    private async void OnNewCaptureClick(object? sender, RoutedEventArgs e)
     {
         if (_onNewCapture is null) return;
         Hide();
-        _onNewCapture();
+        try
+        {
+            await _onNewCapture();
+        }
+        finally
+        {
+            if (!_isClosed && !IsVisible)
+            {
+                Show();
+                Activate();
+            }
+        }
     }
 
     private async void OnOpenClick(object? sender, RoutedEventArgs e)
@@ -516,7 +547,7 @@ public partial class EditorWindow : Window
             }
         });
         if (files.Count > 0)
-            LoadFromFile(files[0].Path.LocalPath);
+            await LoadFromFileAsync(files[0].Path.LocalPath);
     }
 
     private async void OnPasteClick(object? sender, RoutedEventArgs e)
@@ -524,7 +555,7 @@ public partial class EditorWindow : Window
         if (_clipboard is null) return;
         var bmp = await _clipboard.GetImageAsync();
         if (bmp is not null)
-            LoadBitmap(bmp, markDirty: true);
+            await LoadBitmapAsync(bmp);
     }
 
     private void OnUndoClick(object? sender, RoutedEventArgs e)
@@ -547,10 +578,16 @@ public partial class EditorWindow : Window
             _statusText.Text = LocalizedStrings.Current.StatusCopied;
     }
 
-    private void OnSaveClick(object? sender, RoutedEventArgs e)
+    private void OnSaveClick(object? sender, RoutedEventArgs e) => SaveCurrentDocument();
+
+    private bool SaveCurrentDocument()
     {
-        if (_canvas.Document is null) return;
-        Directory.CreateDirectory(_settings.DefaultSaveDirectory);
+        if (_canvas.Document is not { } document) return false;
+        if (string.IsNullOrWhiteSpace(_settings.DefaultSaveDirectory))
+        {
+            _statusText.Text = LocalizedStrings.Current.StatusSaveFailed;
+            return false;
+        }
         string ext = _settings.DefaultFormat switch
         {
             ExportImageFormat.Jpeg => "jpg",
@@ -565,17 +602,17 @@ public partial class EditorWindow : Window
             ExportImageFormat.WebP => SKEncodedImageFormat.Webp,
             _ => SKEncodedImageFormat.Png
         };
-        _canvas.Document.SaveToFile(fullPath, skFmt, _settings.JpegQuality);
-        _statusText.Text = $"{LocalizedStrings.Current.StatusSaved} {fullPath}";
+        return TrySave(document, fullPath, skFmt, overwrite: false);
     }
 
     private async void OnSaveAsClick(object? sender, RoutedEventArgs e)
     {
-        if (_canvas.Document is null) return;
+        if (_canvas.Document is not { } document) return;
         var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
             SuggestedFileName = $"ShotDesk_{DateTime.Now:yyyyMMdd_HHmmss}.png",
             DefaultExtension = "png",
+            ShowOverwritePrompt = true,
             FileTypeChoices = new[]
             {
                 new FilePickerFileType("PNG") { Patterns = new[] { "*.png" } },
@@ -584,7 +621,7 @@ public partial class EditorWindow : Window
             }
         });
 
-        if (file is null) return;
+        if (file is null || !ReferenceEquals(_canvas.Document, document)) return;
         var path = file.Path.LocalPath;
         var skFmt = path.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".jpeg", StringComparison.OrdinalIgnoreCase)
             ? SKEncodedImageFormat.Jpeg
@@ -592,8 +629,22 @@ public partial class EditorWindow : Window
                 ? SKEncodedImageFormat.Webp
                 : SKEncodedImageFormat.Png;
 
-        _canvas.Document.SaveToFile(path, skFmt, _settings.JpegQuality);
-        _statusText.Text = $"{LocalizedStrings.Current.StatusSaved} {path}";
+        TrySave(document, path, skFmt, overwrite: true);
+    }
+
+    private bool TrySave(EditorDocument document, string path, SKEncodedImageFormat format, bool overwrite)
+    {
+        try
+        {
+            string savedPath = document.SaveToFile(path, format, _settings.JpegQuality, overwrite);
+            _statusText.Text = $"{LocalizedStrings.Current.StatusSaved} {savedPath}";
+            return true;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            _statusText.Text = $"{LocalizedStrings.Current.StatusSaveFailed} {path}";
+            return false;
+        }
     }
 
     private void OnToolClick(object? sender, RoutedEventArgs e)
@@ -744,10 +795,32 @@ public partial class EditorWindow : Window
         var doc = _canvas.Document;
         if (doc is null || doc.Width <= 0 || doc.Height <= 0) return;
 
-        double availW = Math.Max(100, _canvasScroll.Bounds.Width - 64);
-        double availH = Math.Max(100, _canvasScroll.Bounds.Height - 64);
+        double availW = Math.Max(100, _canvasScroll.Bounds.Width - (2 * CanvasMargin + 8));
+        double availH = Math.Max(100, _canvasScroll.Bounds.Height - (2 * CanvasMargin + 8));
         double scale = Math.Min(1.0, Math.Min(availW / doc.Width, availH / doc.Height));
         _canvas.SetZoomFactor(scale);
+    }
+
+    private void UpdateCanvasLayout()
+    {
+        if (_fitToWindow) ApplyFitZoom();
+        UpdateCanvasMargin();
+    }
+
+    private void UpdateCanvasMargin()
+    {
+        if (_canvas.Document is not { } doc) return;
+
+        double zoom = _canvas.ZoomFactor;
+        var viewport = _canvasScroll.Bounds.Size;
+        var border = _canvasFrame.BorderThickness;
+        double frameWidth = doc.Width * zoom + border.Left + border.Right;
+        double frameHeight = doc.Height * zoom + border.Top + border.Bottom;
+        double horizontal = frameWidth + 2 * CanvasMargin > viewport.Width ? PanMargin : CanvasMargin;
+        double vertical = frameHeight + 2 * CanvasMargin > viewport.Height ? PanMargin : CanvasMargin;
+
+        // The frame margin contributes to the scroll extent, so the gap is reachable at either end.
+        _canvasFrame.Margin = new Thickness(horizontal, vertical);
     }
 
     private async void OnOcrClick(object? sender, RoutedEventArgs e)
@@ -777,34 +850,52 @@ public partial class EditorWindow : Window
         }
 
         e.Cancel = true;
-        if (_isPromptingClose) return;
-        _ = HandleUnsavedCloseAsync();
+        if (!_isPromptingSave) _ = TryCloseAsync();
     }
 
-    private async Task HandleUnsavedCloseAsync()
+    public async Task<bool> TryCloseAsync()
     {
-        _isPromptingClose = true;
+        if (_isClosed) return true;
+        if (!await ConfirmDocumentChangeAsync()) return false;
+        _allowCloseImmediately = true;
         try
         {
-            var dlg = new ConfirmSaveWindow();
-            var choice = await dlg.ShowDialog<SavePromptChoice>(this);
-            if (choice == SavePromptChoice.Cancel)
-                return;
-
-            if (choice == SavePromptChoice.Save)
-                OnSaveClick(null, new RoutedEventArgs());
-
-            _allowCloseImmediately = true;
             Close();
+            return _isClosed;
         }
         finally
         {
-            _isPromptingClose = false;
+            _allowCloseImmediately = false;
+        }
+    }
+
+    private async Task<bool> ConfirmDocumentChangeAsync()
+    {
+        if (_isClosed || _isPromptingSave) return false;
+        if (_canvas.Document is not { IsDirty: true }) return true;
+
+        _isPromptingSave = true;
+        try
+        {
+            if (!IsVisible)
+            {
+                Show();
+                Activate();
+            }
+            var dlg = new ConfirmSaveWindow();
+            var choice = await dlg.ShowDialog<SavePromptChoice>(this);
+            return !_isClosed && (choice == SavePromptChoice.DontSave ||
+                (choice == SavePromptChoice.Save && SaveCurrentDocument()));
+        }
+        finally
+        {
+            _isPromptingSave = false;
         }
     }
 
     protected override void OnClosed(EventArgs e)
     {
+        _isClosed = true;
         base.OnClosed(e);
         _history.Clear();
         _historyPanel.Children.Clear();

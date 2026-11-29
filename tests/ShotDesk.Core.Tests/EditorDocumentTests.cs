@@ -164,28 +164,80 @@ public class EditorDocumentTests
     [Fact]
     public void ImageStitcher_StitchesOverlappingVerticalFrames()
     {
-        using var f1 = new SKBitmap(60, 80, SKColorType.Bgra8888, SKAlphaType.Premul);
-        using var f2 = new SKBitmap(60, 80, SKColorType.Bgra8888, SKAlphaType.Premul);
-
-        // Draw unique horizontal color bands at y=0..159 across two overlapping 80px frames (offset = 40px)
-        void PaintBands(SKBitmap bmp, int yOffset)
-        {
-            using var c = new SKCanvas(bmp);
-            for (int y = 0; y < bmp.Height; y++)
-            {
-                byte v = (byte)((y + yOffset) * 2);
-                using var p = new SKPaint { Color = new SKColor(v, (byte)(255 - v), 120, 255) };
-                c.DrawLine(0, y, bmp.Width, y, p);
-            }
-        }
-
-        PaintBands(f1, 0);
-        PaintBands(f2, 40);
+        using var f1 = CreateScrollFrame(0);
+        using var f2 = CreateScrollFrame(40);
 
         using var stitched = ImageStitcher.StitchVertical(new[] { f1, f2 });
         Assert.NotNull(stitched);
         Assert.Equal(60, stitched.Width);
         Assert.Equal(120, stitched.Height);
+        Assert.Equal(f1.GetPixel(0, 79), stitched.GetPixel(0, 79));
+        Assert.Equal(f2.GetPixel(0, 40), stitched.GetPixel(0, 80));
+        Assert.Equal(f2.GetPixel(0, 79), stitched.GetPixel(0, 119));
+    }
+
+    [Fact]
+    public void ImageStitcher_UsesTheCorrectFrameAfterAStall()
+    {
+        using var first = CreateScrollFrame(0);
+        using var stalled = first.Copy();
+        stalled.SetPixel(0, 0, SKColors.Magenta);
+        using var advanced = CreateScrollFrame(40);
+
+        using var stitched = ImageStitcher.StitchVertical(new[] { first, stalled, advanced }, out bool partial);
+        Assert.False(partial);
+        Assert.Equal(120, stitched!.Height);
+        Assert.Equal(advanced.GetPixel(10, 79), stitched.GetPixel(10, 119));
+        Assert.False(ImageStitcher.FramesAreIdentical(first, stalled));
+        first.SetPixel(1, 1, SKColors.Blue);
+        stalled.SetPixel(0, 0, first.GetPixel(0, 0));
+        Assert.False(ImageStitcher.FramesAreIdentical(first, stalled));
+
+        using var ending = advanced.Copy();
+        ending.SetPixel(0, 0, SKColors.Magenta);
+        using var incomplete = ImageStitcher.StitchVertical(new[] { first, advanced, ending }, out partial);
+        Assert.True(partial);
+        Assert.Equal(120, incomplete!.Height);
+    }
+
+    [Fact]
+    public void ImageStitcher_StopsAtAnUnmatchedFrameAndReportsPartial()
+    {
+        using var first = CreateScrollFrame(0);
+        using var advanced = CreateScrollFrame(40);
+        using var unrelated = new SKBitmap(60, 80, SKColorType.Bgra8888, SKAlphaType.Premul);
+        unrelated.Erase(SKColors.White);
+
+        using var stitched = ImageStitcher.StitchVertical(new[] { first, advanced, unrelated }, out bool partial);
+        Assert.True(partial);
+        Assert.Equal(120, stitched!.Height);
+        Assert.Equal(advanced.GetPixel(10, 79), stitched.GetPixel(10, 119));
+    }
+
+    [Fact]
+    public void ImageStitcher_MatchesRepeatedPixelRowsAtTheCorrectOffset()
+    {
+        using var first = CreateScrollFrame(0, rowsPerBand: 4);
+        using var advanced = CreateScrollFrame(40, rowsPerBand: 4);
+
+        using var stitched = ImageStitcher.StitchVertical(new[] { first, advanced }, out bool partial);
+        Assert.False(partial);
+        Assert.Equal(120, stitched!.Height);
+        Assert.Equal(advanced.GetPixel(10, 79), stitched.GetPixel(10, 119));
+    }
+
+    private static SKBitmap CreateScrollFrame(int yOffset, int rowsPerBand = 1)
+    {
+        var bitmap = new SKBitmap(60, 80, SKColorType.Bgra8888, SKAlphaType.Premul);
+        using var canvas = new SKCanvas(bitmap);
+        using var paint = new SKPaint();
+        for (int y = 0; y < bitmap.Height; y++)
+        {
+            byte v = (byte)((y + yOffset) / rowsPerBand * rowsPerBand * 2);
+            paint.Color = new SKColor(v, (byte)(255 - v), 120, 255);
+            canvas.DrawLine(0, y, bitmap.Width, y, paint);
+        }
+        return bitmap;
     }
 
     [Fact]
@@ -203,10 +255,56 @@ public class EditorDocumentTests
         {
             doc.SaveToFile(tempFile, SKEncodedImageFormat.Png);
             Assert.False(doc.IsDirty);
+            Assert.True(doc.Undo());
+            Assert.True(doc.IsDirty);
+            Assert.True(doc.Redo());
+            Assert.False(doc.IsDirty);
+            Assert.False(doc.FillRegionWithColor(SKRect.Empty, SKColors.Red));
+            Assert.False(doc.IsDirty);
+            Assert.True(doc.Undo());
+            doc.AddAnnotation(new StepAnnotation { Center = new SKPoint(20, 20), StepNumber = 1 });
+            Assert.True(doc.IsDirty);
+            Assert.False(doc.CanRedo);
         }
         finally
         {
             if (File.Exists(tempFile)) File.Delete(tempFile);
+        }
+    }
+
+    [Fact]
+    public void SaveToFile_NewNamePreservesExistingImageAndFailedWriteKeepsDocumentDirty()
+    {
+        var directory = Directory.CreateTempSubdirectory("shotdesk-save-");
+        string path = Path.Combine(directory.FullName, "capture.png");
+        string occupied = Path.Combine(directory.FullName, "occupied.png");
+        Directory.CreateDirectory(occupied);
+        try
+        {
+            using var original = new EditorDocument(new SKBitmap(12, 12));
+            original.BaseBitmap.Erase(SKColors.Red);
+            original.SaveToFile(path, SKEncodedImageFormat.Png);
+            using var capture = new EditorDocument(new SKBitmap(12, 12));
+            capture.BaseBitmap.Erase(SKColors.Blue);
+            capture.MarkDirty();
+
+            Assert.ThrowsAny<IOException>(() => capture.SaveToFile(occupied, SKEncodedImageFormat.Png, overwrite: false));
+            Assert.True(capture.IsDirty);
+            Assert.Empty(directory.GetFiles("*.tmp"));
+
+            string savedPath = capture.SaveToFile(path, SKEncodedImageFormat.Png, overwrite: false);
+            using var red = SKBitmap.Decode(path);
+            using var blue = SKBitmap.Decode(savedPath);
+            Assert.NotEqual(path, savedPath);
+            Assert.Equal(SKColors.Red, red.GetPixel(0, 0));
+            Assert.Equal(SKColors.Blue, blue.GetPixel(0, 0));
+            Assert.False(capture.IsDirty);
+        }
+        finally
+        {
+            foreach (var file in directory.EnumerateFiles()) file.Delete();
+            Directory.Delete(occupied);
+            directory.Delete();
         }
     }
 

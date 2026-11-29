@@ -2,6 +2,17 @@
 
 [한국어](CHANGELOG.md)
 
+## [0.2.1] - 2026-11-29
+
+### Fixed
+
+- The editor checks for unsaved changes before opening a capture or file, pasting an image, selecting a recent image, or closing. Failed saves and canceled switches preserve the current edits.
+- Automatic saves use a unique filename when a name is taken. Overwrite saves replace the destination after the new file has been written. Undo and redo track changes relative to the last save.
+- Scrolling capture stitches the correct rows after stalled frames and repeated pixel bands. The editor flags partial captures when overlap is uncertain or the frame limit is reached.
+- Zoomed images can be panned past either edge on a scrollable axis, with room around the image.
+
+The Windows x64 installer and portable package are available first. macOS downloads will be added later.
+
 ## [0.2.0] - 2026-11-29
 
 ### Changed

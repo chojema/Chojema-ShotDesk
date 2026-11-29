@@ -150,8 +150,7 @@
       <ScrollViewer Name="CanvasScrollViewer"
                     HorizontalScrollBarVisibility="Auto"
                     VerticalScrollBarVisibility="Auto"
-                    Background="Transparent"
-                    Padding="28">
+                    Background="Transparent">
         <Border Name="CanvasFrame"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"

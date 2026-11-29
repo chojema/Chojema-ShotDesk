@@ -26,7 +26,7 @@ public sealed class LocalizedStrings
     public string DelayNone => IsKorean ? "없음 (0초)" : "None (0s)";
     public string DelaySeconds(int sec) => IsKorean ? $"{sec}초" : $"{sec}s";
     public string ConfirmSaveTitle => IsKorean ? "저장 확인" : "Unsaved Changes";
-    public string ConfirmSaveMessage => IsKorean ? "저장하지 않은 변경 사항이 있습니다. 저장하시겠습니까?" : "You have unsaved changes. Save before closing?";
+    public string ConfirmSaveMessage => IsKorean ? "저장하지 않은 변경 사항이 있습니다. 저장하시겠습니까?" : "You have unsaved changes. Save before continuing?";
     public string ConfirmSaveYes => IsKorean ? "저장" : "Save";
     public string ConfirmSaveNo => IsKorean ? "저장 안 함" : "Don't Save";
     public string TrayOpenEditor => IsKorean ? "편집기 열기" : "Open Editor";
@@ -120,6 +120,8 @@ public sealed class LocalizedStrings
     public string StatusColorPicked => IsKorean ? "색상을 추출했습니다:" : "Picked color:";
     public string StatusCopied => IsKorean ? "클립보드에 복사되었습니다." : "Copied to clipboard.";
     public string StatusSaved => IsKorean ? "저장되었습니다:" : "Saved:";
+    public string StatusSaveFailed => IsKorean ? "저장하지 못했습니다." : "Could not save the image.";
+    public string StatusPartialScrollCapture => IsKorean ? "스크롤 캡처가 일부만 완료되었습니다. 확인 후 복사하거나 저장하세요." : "Partial scrolling capture. Review it before copying or saving.";
     public string OverlayHint => IsKorean
         ? "창·요소를 클릭해 바로 캡처하거나 드래그하여 영역을 선택하세요 (ESC: 취소)"
         : "Click a highlighted window/element or drag to select region (ESC: Cancel)";

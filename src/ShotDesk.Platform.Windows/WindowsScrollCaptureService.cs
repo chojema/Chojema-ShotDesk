@@ -19,6 +19,7 @@ public sealed class WindowsScrollCaptureService : IScrollCaptureService
         if (region.IsEmpty) return null;
 
         var frames = new List<SKBitmap>();
+        bool reachedEnd = false;
         try
         {
             int centerX = region.X + region.Width / 2;
@@ -31,9 +32,10 @@ public sealed class WindowsScrollCaptureService : IScrollCaptureService
                 if (frame is null) break;
 
                 var bmp = frame.DetachBitmap();
-                if (frames.Count > 0 && BitmapsIdentical(frames[^1], bmp))
+                if (frames.Count > 0 && ImageStitcher.FramesAreIdentical(frames[^1], bmp))
                 {
                     bmp.Dispose();
+                    reachedEnd = frames.Count > 1;
                     break;
                 }
                 frames.Add(bmp);
@@ -47,30 +49,19 @@ public sealed class WindowsScrollCaptureService : IScrollCaptureService
             if (frames.Count == 0)
                 return null;
 
-            var stitched = ImageStitcher.StitchVertical(frames);
+            var stitched = ImageStitcher.StitchVertical(frames, out bool missingOverlap);
             if (stitched is null)
                 return null;
 
-            return new CaptureResult(stitched, CaptureMode.Region, new PixelRect(region.X, region.Y, stitched.Width, stitched.Height));
+            return new CaptureResult(stitched, CaptureMode.Region,
+                new PixelRect(region.X, region.Y, stitched.Width, stitched.Height),
+                isPartial: !reachedEnd || missingOverlap || stitched.Height == frames[0].Height);
         }
         finally
         {
             foreach (var f in frames)
                 f.Dispose();
         }
-    }
-
-    private static unsafe bool BitmapsIdentical(SKBitmap a, SKBitmap b)
-    {
-        if (a.Width != b.Width || a.Height != b.Height) return false;
-        long total = Math.Min(a.ByteCount, b.ByteCount);
-        byte* pa = (byte*)a.GetPixels().ToPointer();
-        byte* pb = (byte*)b.GetPixels().ToPointer();
-        for (long i = 0; i < total; i += 16)
-        {
-            if (pa[i] != pb[i]) return false;
-        }
-        return true;
     }
 
     private const uint MOUSEEVENTF_WHEEL = 0x0800;

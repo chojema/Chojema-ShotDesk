@@ -45,7 +45,7 @@ public enum CutoutSeamStyle
 /// </summary>
 public sealed class EditorDocument : IDisposable
 {
-    private sealed record UndoState(SKBitmap? BitmapSnapshot, List<AnnotationItem> Annotations) : IDisposable
+    private sealed record UndoState(SKBitmap? BitmapSnapshot, List<AnnotationItem> Annotations, long Revision) : IDisposable
     {
         public void Dispose() => BitmapSnapshot?.Dispose();
     }
@@ -54,6 +54,9 @@ public sealed class EditorDocument : IDisposable
     private readonly List<AnnotationItem> _annotations = new();
     private readonly Stack<UndoState> _undoStack = new();
     private readonly Stack<UndoState> _redoStack = new();
+    private long _revision;
+    private long _savedRevision;
+    private long _nextRevision;
     private bool _disposed;
 
     public EditorDocument(SKBitmap baseBitmap)
@@ -67,11 +70,11 @@ public sealed class EditorDocument : IDisposable
     public IReadOnlyList<AnnotationItem> Annotations => _annotations;
     public bool CanUndo => _undoStack.Count > 0;
     public bool CanRedo => _redoStack.Count > 0;
-    public bool IsDirty { get; private set; }
+    public bool IsDirty => _revision != _savedRevision;
     public int NextStepNumber => _annotations.OfType<StepAnnotation>().Select(s => s.StepNumber).DefaultIfEmpty(0).Max() + 1;
 
-    public void MarkDirty() => IsDirty = true;
-    public void MarkSaved() => IsDirty = false;
+    public void MarkDirty() => _revision = ++_nextRevision;
+    public void MarkSaved() => _savedRevision = _revision;
 
     public void AddAnnotation(AnnotationItem item)
     {
@@ -105,7 +108,7 @@ public sealed class EditorDocument : IDisposable
         PushUndo(includeBitmap: true);
         if (!ImageRegionOperations.EraseToTransparent(_baseBitmap, region))
         {
-            _undoStack.Pop().Dispose();
+            CancelUndo();
             return false;
         }
         ClearStack(_redoStack);
@@ -118,7 +121,7 @@ public sealed class EditorDocument : IDisposable
         PushUndo(includeBitmap: true);
         if (!ImageRegionOperations.FillWithColor(_baseBitmap, region, color))
         {
-            _undoStack.Pop().Dispose();
+            CancelUndo();
             return false;
         }
         ClearStack(_redoStack);
@@ -131,7 +134,7 @@ public sealed class EditorDocument : IDisposable
         PushUndo(includeBitmap: true);
         if (!ImageRegionOperations.SmartFill(_baseBitmap, region))
         {
-            _undoStack.Pop().Dispose();
+            CancelUndo();
             return false;
         }
         ClearStack(_redoStack);
@@ -143,7 +146,7 @@ public sealed class EditorDocument : IDisposable
         ThrowIfDisposed();
         if (_undoStack.Count == 0) return false;
         var state = _undoStack.Pop();
-        _redoStack.Push(new UndoState(state.BitmapSnapshot is not null ? _baseBitmap.Copy() : null, new List<AnnotationItem>(_annotations)));
+        _redoStack.Push(new UndoState(state.BitmapSnapshot is not null ? _baseBitmap.Copy() : null, new List<AnnotationItem>(_annotations), _revision));
         if (state.BitmapSnapshot is not null)
         {
             _baseBitmap.Dispose();
@@ -151,6 +154,7 @@ public sealed class EditorDocument : IDisposable
         }
         _annotations.Clear();
         _annotations.AddRange(state.Annotations);
+        _revision = state.Revision;
         return true;
     }
 
@@ -159,7 +163,7 @@ public sealed class EditorDocument : IDisposable
         ThrowIfDisposed();
         if (_redoStack.Count == 0) return false;
         var state = _redoStack.Pop();
-        _undoStack.Push(new UndoState(state.BitmapSnapshot is not null ? _baseBitmap.Copy() : null, new List<AnnotationItem>(_annotations)));
+        _undoStack.Push(new UndoState(state.BitmapSnapshot is not null ? _baseBitmap.Copy() : null, new List<AnnotationItem>(_annotations), _revision));
         if (state.BitmapSnapshot is not null)
         {
             _baseBitmap.Dispose();
@@ -167,6 +171,7 @@ public sealed class EditorDocument : IDisposable
         }
         _annotations.Clear();
         _annotations.AddRange(state.Annotations);
+        _revision = state.Revision;
         return true;
     }
 
@@ -297,7 +302,7 @@ public sealed class EditorDocument : IDisposable
         var cut = ImageRegionOperations.CutoutAndJoin(_baseBitmap, direction, start, end, seamStyle);
         if (cut is null)
         {
-            _undoStack.Pop().Dispose();
+            CancelUndo();
             return false;
         }
         _baseBitmap.Dispose();
@@ -316,16 +321,51 @@ public sealed class EditorDocument : IDisposable
         return output;
     }
 
-    public void SaveToFile(string filePath, SKEncodedImageFormat format, int quality = 92)
+    public string SaveToFile(string filePath, SKEncodedImageFormat format, int quality = 92, bool overwrite = true)
     {
         ThrowIfDisposed();
-        Directory.CreateDirectory(Path.GetDirectoryName(filePath)!);
+        string fullPath = Path.GetFullPath(filePath);
+        string directory = Path.GetDirectoryName(fullPath)!;
+        Directory.CreateDirectory(directory);
         using var flattened = RenderFlattened();
         using var image = SKImage.FromBitmap(flattened);
-        using var data = image.Encode(format, quality);
-        using var stream = File.Open(filePath, FileMode.Create, FileAccess.Write, FileShare.None);
-        data.SaveTo(stream);
-        IsDirty = false;
+        using var data = image.Encode(format, quality) ?? throw new IOException("The image could not be encoded.");
+        string temporaryPath = Path.Combine(directory, $".shotdesk-{Guid.NewGuid():N}.tmp");
+        bool temporaryFileCreated = false;
+        try
+        {
+            using (var stream = File.Open(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                temporaryFileCreated = true;
+                data.SaveTo(stream);
+                stream.Flush(flushToDisk: true);
+            }
+
+            string destination = fullPath;
+            for (int suffix = 2; ; suffix++)
+            {
+                try
+                {
+                    File.Move(temporaryPath, destination, overwrite);
+                    temporaryFileCreated = false;
+                    MarkSaved();
+                    return destination;
+                }
+                catch (IOException) when (!overwrite && File.Exists(destination))
+                {
+                    destination = Path.Combine(directory, $"{Path.GetFileNameWithoutExtension(fullPath)}_{suffix}{Path.GetExtension(fullPath)}");
+                }
+            }
+        }
+        finally
+        {
+            if (temporaryFileCreated)
+            {
+                try { File.Delete(temporaryPath); }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+            }
+        }
     }
 
     public static void RenderAnnotations(SKCanvas canvas, SKBitmap sourceForBlur, IEnumerable<AnnotationItem> items)
@@ -527,10 +567,16 @@ public sealed class EditorDocument : IDisposable
 
     private void PushUndo(bool includeBitmap)
     {
-        IsDirty = true;
         _undoStack.Push(new UndoState(
             includeBitmap ? _baseBitmap.Copy() : null,
-            new List<AnnotationItem>(_annotations)));
+            new List<AnnotationItem>(_annotations), _revision));
+        MarkDirty();
+    }
+
+    private void CancelUndo()
+    {
+        using var state = _undoStack.Pop();
+        _revision = state.Revision;
     }
 
     private static void ClearStack(Stack<UndoState> stack)

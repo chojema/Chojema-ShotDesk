@@ -57,7 +57,7 @@ public partial class EditorApp : Application
                 ocrService: ocr);
 
             if (!string.IsNullOrWhiteSpace(Program.InitialFilePath))
-                mainWin.LoadFromFile(Program.InitialFilePath);
+                _ = mainWin.LoadFromFileAsync(Program.InitialFilePath);
 
             desktop.MainWindow = mainWin;
         }
