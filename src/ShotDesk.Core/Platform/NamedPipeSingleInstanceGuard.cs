@@ -15,7 +15,9 @@ public sealed class NamedPipeSingleInstanceGuard : ISingleInstanceGuard
     public NamedPipeSingleInstanceGuard(string appId = "ChojemaShotDesk.SingleInstance")
     {
         _pipeName = $"{appId}.Pipe";
-        _mutex = new Mutex(initiallyOwned: true, name: $@"Local\{appId}.Mutex", out bool createdNew);
+        // Unix "Local\" mutexes are per login session, so Finder- and Terminal-launched copies would both become primary.
+        string scope = OperatingSystem.IsWindows() ? "Local" : "Global";
+        _mutex = new Mutex(initiallyOwned: true, name: $@"{scope}\{appId}.Mutex", out bool createdNew);
         IsPrimaryInstance = createdNew;
     }
 

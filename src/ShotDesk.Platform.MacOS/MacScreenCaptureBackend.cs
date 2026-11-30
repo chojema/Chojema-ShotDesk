@@ -95,6 +95,32 @@ public sealed class MacScreenCaptureBackend : IScreenCaptureBackend
         return targets;
     }
 
+    private static bool _accessRequested;
+
+    public bool EnsureCaptureAccess()
+    {
+        if (!OperatingSystem.IsMacOS() || CGPreflightScreenCaptureAccess())
+            return true;
+
+        // The first request shows the system prompt; afterwards macOS stays silent, so open the settings pane.
+        if (!_accessRequested)
+        {
+            _accessRequested = true;
+            if (CGRequestScreenCaptureAccess())
+                return true;
+        }
+        else
+        {
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = "/usr/bin/open",
+                Arguments = "\"x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture\"",
+                UseShellExecute = false
+            })?.Dispose();
+        }
+        return false;
+    }
+
     public Task<CaptureResult?> CaptureFullScreenAsync(CancellationToken ct = default) =>
         RunScreenCaptureAsync("-x -t png", CaptureMode.FullScreen, new PixelRect(0, 0, 0, 0), ct);
 
@@ -175,6 +201,14 @@ public sealed class MacScreenCaptureBackend : IScreenCaptureBackend
     private const uint kCGWindowListExcludeDesktopElements = 16;
     private const uint kCFStringEncodingUTF8 = 0x08000100;
     private const int kCFNumberIntType = 9;
+
+    [DllImport("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")]
+    [return: MarshalAs(UnmanagedType.I1)]
+    private static extern bool CGPreflightScreenCaptureAccess();
+
+    [DllImport("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")]
+    [return: MarshalAs(UnmanagedType.I1)]
+    private static extern bool CGRequestScreenCaptureAccess();
 
     [DllImport("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")]
     private static extern uint CGMainDisplayID();

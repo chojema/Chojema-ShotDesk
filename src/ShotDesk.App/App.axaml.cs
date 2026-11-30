@@ -255,6 +255,7 @@ public partial class App : Application
     public async Task TriggerRegionCaptureAsync()
     {
         if (_isCapturing || _captureBackend is null) return;
+        if (!_captureBackend.EnsureCaptureAccess()) return;
         _isCapturing = true;
         bool restoreWidget = HideWidgetTemporarily();
         try
@@ -284,6 +285,7 @@ public partial class App : Application
     public async Task TriggerFullScreenCaptureAsync()
     {
         if (_isCapturing || _captureBackend is null) return;
+        if (!_captureBackend.EnsureCaptureAccess()) return;
         _isCapturing = true;
         bool restoreWidget = HideWidgetTemporarily();
         try
@@ -304,6 +306,7 @@ public partial class App : Application
     public async Task TriggerActiveWindowCaptureAsync()
     {
         if (_isCapturing || _captureBackend is null) return;
+        if (!_captureBackend.EnsureCaptureAccess()) return;
         _isCapturing = true;
         bool restoreWidget = HideWidgetTemporarily();
         try
@@ -326,6 +329,7 @@ public partial class App : Application
     public async Task TriggerOcrCaptureAsync()
     {
         if (_isCapturing || _captureBackend is null || _ocrService is null) return;
+        if (!_captureBackend.EnsureCaptureAccess()) return;
         _isCapturing = true;
         bool restoreWidget = HideWidgetTemporarily();
         try
@@ -362,6 +366,7 @@ public partial class App : Application
     public async Task TriggerScrollingCaptureAsync()
     {
         if (_isCapturing || _captureBackend is null || _scrollService is null) return;
+        if (!_captureBackend.EnsureCaptureAccess()) return;
         _isCapturing = true;
         bool restoreWidget = HideWidgetTemporarily();
         try

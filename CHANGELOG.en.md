@@ -2,6 +2,19 @@
 
 [한국어](CHANGELOG.md)
 
+## [0.2.2] - 2026-11-30
+
+### Fixed (macOS)
+
+- Region capture on Retina displays no longer lands at twice the selected position, and selections toward the right or bottom edge now capture and open the editor.
+- The selection overlay now covers the menu bar, so window highlights and selections are no longer shifted down by its height.
+- The first click after starting a capture from the menu bar is no longer ignored.
+- Missing screen recording permission now opens the system prompt or the Settings pane instead of failing silently.
+- The macOS menu bar shows “Chojema ShotDesk” instead of “Avalonia Application”.
+- A second instance launched from Terminal now forwards its command to the running app instead of starting another copy.
+
+This release ships macOS DMGs only. Windows users should stay on v0.2.1.
+
 ## [0.2.1] - 2026-11-29
 
 ### Fixed

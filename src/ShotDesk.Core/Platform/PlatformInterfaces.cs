@@ -11,6 +11,8 @@ public interface IScreenCaptureBackend
     Task<CaptureResult?> CaptureFullScreenAsync(CancellationToken ct = default);
     Task<CaptureResult?> CaptureActiveWindowAsync(bool roundedCorners = true, bool includeShadow = false, CancellationToken ct = default);
     Task<CaptureResult?> CaptureRegionAsync(PixelRect region, CancellationToken ct = default);
+    /// <summary>Returns false (after guiding the user) when the OS has not granted screen capture.</summary>
+    bool EnsureCaptureAccess() => true;
 }
 
 public sealed class HotkeyTriggeredEventArgs : EventArgs

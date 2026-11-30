@@ -5,6 +5,7 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
+using System.Runtime.InteropServices;
 using SkiaSharp;
 using ShotDesk.Core.Capture;
 using ShotDesk.Core.Localization;
@@ -17,6 +18,7 @@ public partial class RegionOverlayWindow : Window
     private readonly TaskCompletionSource<PixelRect?> _tcs = new();
     private readonly PixelRect _virtualBounds;
     private readonly double _scale;
+    private readonly int _primaryHeight;
     private readonly SKBitmap? _snapshot;
     private readonly IReadOnlyList<PixelRect> _smartTargets;
     private WriteableBitmap? _loupeBitmap;
@@ -52,12 +54,15 @@ public partial class RegionOverlayWindow : Window
             int maxX = displays.Max(d => d.Bounds.X + d.Bounds.Width);
             int maxY = displays.Max(d => d.Bounds.Y + d.Bounds.Height);
             _virtualBounds = new PixelRect(minX, minY, maxX - minX, maxY - minY);
-            _scale = displays.FirstOrDefault(d => d.IsPrimary)?.ScaleFactor ?? 1.0;
+            var primary = displays.FirstOrDefault(d => d.IsPrimary) ?? displays[0];
+            _scale = primary.ScaleFactor;
+            _primaryHeight = primary.Bounds.Height;
         }
         else
         {
             _virtualBounds = new PixelRect(0, 0, 1920, 1080);
             _scale = 1.0;
+            _primaryHeight = _virtualBounds.Height;
         }
 
         Position = new PixelPoint(_virtualBounds.X, _virtualBounds.Y);
@@ -78,6 +83,14 @@ public partial class RegionOverlayWindow : Window
             hintText.Text = LocalizedStrings.Current.OverlayHint;
     }
 
+    // macOS display bounds, window bounds and screencapture -R all use points, which equal Avalonia DIPs.
+    private double ScreenUnitsPerDip =>
+        OperatingSystem.IsMacOS() ? 1.0 : DesktopScaling > 0 ? DesktopScaling : _scale;
+
+    // Real screen position of the canvas origin: macOS may push the window below the menu bar
+    // or inset the content, so the requested Position is not reliable.
+    private PixelPoint ClientOrigin => this.PointToScreen(new Point(0, 0));
+
     private void InitializeComponent()
     {
         AvaloniaXamlLoader.Load(this);
@@ -85,6 +98,12 @@ public partial class RegionOverlayWindow : Window
 
     public Task<PixelRect?> SelectRegionAsync()
     {
+        // A menu-bar click leaves the app inactive, and AppKit then swallows the first click on the overlay.
+        if (OperatingSystem.IsMacOS())
+        {
+            IntPtr app = ObjcGetId(objc_getClass("NSApplication"), sel_registerName("sharedApplication"));
+            ObjcSetBool(app, sel_registerName("activateIgnoringOtherApps:"), true);
+        }
         Show();
         Activate();
         return _tcs.Task;
@@ -132,9 +151,10 @@ public partial class RegionOverlayWindow : Window
         if (_smartTargetBox is null || _sizeBadge is null || _sizeText is null || _smartTargets.Count == 0)
             return;
 
-        double renderScale = DesktopScaling > 0 ? DesktopScaling : _scale;
-        int sx = _virtualBounds.X + (int)Math.Round(cursor.X * renderScale);
-        int sy = _virtualBounds.Y + (int)Math.Round(cursor.Y * renderScale);
+        double renderScale = ScreenUnitsPerDip;
+        var origin = ClientOrigin;
+        int sx = origin.X + (int)Math.Round(cursor.X * renderScale);
+        int sy = origin.Y + (int)Math.Round(cursor.Y * renderScale);
 
         PixelRect? hit = null;
         foreach (var t in _smartTargets)
@@ -155,8 +175,8 @@ public partial class RegionOverlayWindow : Window
             return;
         }
 
-        double left = (target.X - _virtualBounds.X) / renderScale;
-        double top = (target.Y - _virtualBounds.Y) / renderScale;
+        double left = (target.X - origin.X) / renderScale;
+        double top = (target.Y - origin.Y) / renderScale;
         double width = target.Width / renderScale;
         double height = target.Height / renderScale;
 
@@ -179,8 +199,11 @@ public partial class RegionOverlayWindow : Window
             return;
 
         double renderScale = DesktopScaling > 0 ? DesktopScaling : _scale;
-        int px = Math.Clamp((int)Math.Round(cursor.X * renderScale), 0, _snapshot.Width - 1);
-        int py = Math.Clamp((int)Math.Round(cursor.Y * renderScale), 0, _snapshot.Height - 1);
+        var origin = ClientOrigin;
+        double offX = (origin.X - _virtualBounds.X) / ScreenUnitsPerDip;
+        double offY = (origin.Y - _virtualBounds.Y) / ScreenUnitsPerDip;
+        int px = Math.Clamp((int)Math.Round((cursor.X + offX) * renderScale), 0, _snapshot.Width - 1);
+        int py = Math.Clamp((int)Math.Round((cursor.Y + offY) * renderScale), 0, _snapshot.Height - 1);
 
         const int gridSize = 15; // 15x15 pixel sample zoomed in 96x96
         const int half = gridSize / 2;
@@ -221,11 +244,62 @@ public partial class RegionOverlayWindow : Window
 
         double lx = cursor.X + 22;
         double ly = cursor.Y + 22;
-        if (lx + 120 > Width) lx = cursor.X - 130;
-        if (ly + 135 > Height) ly = cursor.Y - 145;
+        if (lx + 120 > ClientSize.Width) lx = cursor.X - 130;
+        if (ly + 135 > ClientSize.Height) ly = cursor.Y - 145;
         Canvas.SetLeft(_loupePanel, Math.Max(4, lx));
         Canvas.SetTop(_loupePanel, Math.Max(4, ly));
     }
+
+    protected override void OnOpened(EventArgs e)
+    {
+        base.OnOpened(e);
+        if (OperatingSystem.IsMacOS())
+            CoverMenuBar();
+    }
+
+    protected override void OnSizeChanged(SizeChangedEventArgs e)
+    {
+        base.OnSizeChanged(e);
+        if (!_isSelecting && _hoveredTarget is null)
+            UpdateDimMask(null);
+    }
+
+    // AppKit keeps floating windows below the menu bar; raise above it and restore the full-screen frame.
+    private void CoverMenuBar()
+    {
+        if (TryGetPlatformHandle() is not { } handle || handle.Handle == IntPtr.Zero)
+            return;
+        const long NSStatusWindowLevel = 25; // menu bar is 24
+        ObjcSetLong(handle.Handle, sel_registerName("setLevel:"), NSStatusWindowLevel);
+        // Cocoa frames use a bottom-left origin on the primary display.
+        var frame = new NSRect(
+            _virtualBounds.X,
+            _primaryHeight - (_virtualBounds.Y + _virtualBounds.Height),
+            _virtualBounds.Width,
+            _virtualBounds.Height);
+        ObjcSetFrame(handle.Handle, sel_registerName("setFrame:display:"), frame, true);
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private readonly record struct NSRect(double X, double Y, double Width, double Height);
+
+    [DllImport("/usr/lib/libobjc.A.dylib")]
+    private static extern IntPtr sel_registerName(string name);
+
+    [DllImport("/usr/lib/libobjc.A.dylib")]
+    private static extern IntPtr objc_getClass(string name);
+
+    [DllImport("/usr/lib/libobjc.A.dylib", EntryPoint = "objc_msgSend")]
+    private static extern IntPtr ObjcGetId(IntPtr receiver, IntPtr selector);
+
+    [DllImport("/usr/lib/libobjc.A.dylib", EntryPoint = "objc_msgSend")]
+    private static extern void ObjcSetBool(IntPtr receiver, IntPtr selector, [MarshalAs(UnmanagedType.I1)] bool value);
+
+    [DllImport("/usr/lib/libobjc.A.dylib", EntryPoint = "objc_msgSend")]
+    private static extern void ObjcSetLong(IntPtr receiver, IntPtr selector, long value);
+
+    [DllImport("/usr/lib/libobjc.A.dylib", EntryPoint = "objc_msgSend")]
+    private static extern void ObjcSetFrame(IntPtr receiver, IntPtr selector, NSRect frame, [MarshalAs(UnmanagedType.I1)] bool display);
 
     protected override void OnClosed(EventArgs e)
     {
@@ -243,12 +317,13 @@ public partial class RegionOverlayWindow : Window
         e.Pointer.Capture(null);
 
         var endPoint = e.GetPosition(this);
-        double renderScale = DesktopScaling > 0 ? DesktopScaling : _scale;
+        double renderScale = ScreenUnitsPerDip;
 
-        int x1 = _virtualBounds.X + (int)Math.Round(_startPoint.X * renderScale);
-        int y1 = _virtualBounds.Y + (int)Math.Round(_startPoint.Y * renderScale);
-        int x2 = _virtualBounds.X + (int)Math.Round(endPoint.X * renderScale);
-        int y2 = _virtualBounds.Y + (int)Math.Round(endPoint.Y * renderScale);
+        var origin = ClientOrigin;
+        int x1 = origin.X + (int)Math.Round(_startPoint.X * renderScale);
+        int y1 = origin.Y + (int)Math.Round(_startPoint.Y * renderScale);
+        int x2 = origin.X + (int)Math.Round(endPoint.X * renderScale);
+        int y2 = origin.Y + (int)Math.Round(endPoint.Y * renderScale);
 
         var region = PixelRect.FromPoints(x1, y1, x2, y2).ClampTo(_virtualBounds);
         if ((region.Width < 5 || region.Height < 5) && _hoveredTarget is { } smartTarget && !smartTarget.IsEmpty)
@@ -289,7 +364,7 @@ public partial class RegionOverlayWindow : Window
     {
         if (_dimMask is null) return;
         var group = new GeometryGroup { FillRule = FillRule.EvenOdd };
-        group.Children.Add(new RectangleGeometry(new Rect(0, 0, Width, Height)));
+        group.Children.Add(new RectangleGeometry(new Rect(ClientSize)));
         if (hole is { Width: > 0, Height: > 0 } h)
             group.Children.Add(new RectangleGeometry(h));
         _dimMask.Data = group;
