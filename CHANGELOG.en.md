@@ -2,6 +2,19 @@
 
 [한국어](CHANGELOG.md)
 
+## [0.2.4] - 2026-12-01
+
+### Added
+
+- Added a **Magic Wand** tool to the editor to select matching or similar colors from a clicked seed point with adjustable tolerance (0–100, default 24) and a **Contiguous** toggle (uncheck to select matching colors across the entire image).
+- Changing tolerance or contiguous options updates the active selection live from the last clicked point, and works with Erase Transparent (`Delete`), Fill Color, Smart Fill, and Undo/Redo.
+
+### Improved (macOS)
+
+- Updated the macOS packaging script to automatically sign with a local dedicated signing keychain (`Chojema ShotDesk Local`) when present so screen recording permission persists across local rebuilds.
+
+This release ships macOS DMGs (Apple Silicon and Intel) first. Windows users should stay on v0.2.1 until the Windows build is verified.
+
 ## [0.2.3] - 2026-12-01
 
 ### Improved

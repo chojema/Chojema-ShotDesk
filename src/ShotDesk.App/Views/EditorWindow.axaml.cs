@@ -33,6 +33,11 @@ public partial class EditorWindow : Window
     private readonly StackPanel _cropActions;
     private readonly Button _btnApplyCrop;
     private readonly Button _btnCancelCrop;
+    private readonly StackPanel _magicWandOptions;
+    private readonly TextBlock _wandToleranceLabel;
+    private readonly Slider _wandToleranceSlider;
+    private readonly TextBlock _wandToleranceValue;
+    private readonly CheckBox _wandContiguousCheck;
     private readonly Border _historyBar;
     private readonly StackPanel _historyPanel;
     private readonly ScrollViewer _canvasScroll;
@@ -93,6 +98,11 @@ public partial class EditorWindow : Window
         _cropActions = this.FindControl<StackPanel>("CropActions")!;
         _btnApplyCrop = this.FindControl<Button>("BtnApplyCrop")!;
         _btnCancelCrop = this.FindControl<Button>("BtnCancelCrop")!;
+        _magicWandOptions = this.FindControl<StackPanel>("MagicWandOptions")!;
+        _wandToleranceLabel = this.FindControl<TextBlock>("WandToleranceLabel")!;
+        _wandToleranceSlider = this.FindControl<Slider>("WandToleranceSlider")!;
+        _wandToleranceValue = this.FindControl<TextBlock>("WandToleranceValue")!;
+        _wandContiguousCheck = this.FindControl<CheckBox>("WandContiguousCheck")!;
         _historyBar = this.FindControl<Border>("HistoryBar")!;
         _historyPanel = this.FindControl<StackPanel>("HistoryPanel")!;
         _canvasScroll = this.FindControl<ScrollViewer>("CanvasScrollViewer")!;
@@ -167,6 +177,7 @@ public partial class EditorWindow : Window
             (L.TraySettings, OnSettingsClick));
 
         SetToolButton("ToolSelect", L.TipSelect);
+        SetToolButton("ToolMagicWand", L.TipMagicWand);
         SetToolButton("ToolPan", L.TipPan);
         SetToolButton("ToolArrow", L.ToolArrow);
         SetToolButton("ToolRectangle", L.ToolRectangle);
@@ -185,6 +196,8 @@ public partial class EditorWindow : Window
         _btnSmartFill.Content = L.ActionSmartFill;
         _btnApplyCrop.Content = L.ActionApplyCrop;
         _btnCancelCrop.Content = L.ActionCancelCrop;
+        _wandToleranceLabel.Text = L.MagicWandToleranceLabel;
+        _wandContiguousCheck.Content = L.MagicWandContiguousLabel;
         _btnZoomFit.Content = L.ActionZoomFit;
         _btnZoomActual.Content = L.ActionZoomActual;
 
@@ -247,8 +260,12 @@ public partial class EditorWindow : Window
     private IEnumerable<Button> PropsButtons() =>
         this.FindControl<StackPanel>("PropsBar")!.Children.OfType<Button>();
 
-    private void UpdateSelectionButtons() =>
+    private void UpdateSelectionButtons()
+    {
         this.FindControl<StackPanel>("SelectionActions")!.IsVisible = _canvas.HasSelection;
+        if (_canvas.SelectionMask is { IsEmpty: false } mask)
+            _statusText.Text = LocalizedStrings.Current.StatusMagicWandSelected(mask.SelectedPixelCount);
+    }
 
     private void UpdateCropUi()
     {
@@ -266,6 +283,22 @@ public partial class EditorWindow : Window
         string activeTag = _canvas.ActiveTool.ToString();
         foreach (var b in _toolButtons)
             b.Classes.Set("active", string.Equals(b.Tag as string, activeTag, StringComparison.Ordinal));
+        _magicWandOptions.IsVisible = _canvas.ActiveTool == AnnotationTool.MagicWand;
+    }
+
+    private void OnMagicWandOptionChanged(object? sender, Avalonia.Controls.Primitives.RangeBaseValueChangedEventArgs e)
+    {
+        if (_wandToleranceValue is null || _wandContiguousCheck is null || _canvas is null) return;
+        int tol = (int)Math.Round(e.NewValue);
+        _wandToleranceValue.Text = tol.ToString();
+        _canvas.SetMagicWandOptions(tol, _wandContiguousCheck.IsChecked == true);
+    }
+
+    private void OnMagicWandContiguousChanged(object? sender, RoutedEventArgs e)
+    {
+        if (_wandToleranceSlider is null || _wandContiguousCheck is null || _canvas is null) return;
+        int tol = (int)Math.Round(_wandToleranceSlider.Value);
+        _canvas.SetMagicWandOptions(tol, _wandContiguousCheck.IsChecked == true);
     }
 
     private void SetToolButton(string name, string label)

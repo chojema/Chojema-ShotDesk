@@ -156,6 +156,45 @@ public sealed class EditorDocument : IDisposable
         return true;
     }
 
+    public bool EraseMaskToTransparent(SelectionMask mask)
+    {
+        ThrowIfDisposed();
+        PushUndo(includeBitmap: true);
+        if (!ImageRegionOperations.EraseMaskToTransparent(_baseBitmap, mask))
+        {
+            CancelUndo();
+            return false;
+        }
+        ClearStack(_redoStack);
+        return true;
+    }
+
+    public bool FillMaskWithColor(SelectionMask mask, SKColor color)
+    {
+        ThrowIfDisposed();
+        PushUndo(includeBitmap: true);
+        if (!ImageRegionOperations.FillMaskWithColor(_baseBitmap, mask, color))
+        {
+            CancelUndo();
+            return false;
+        }
+        ClearStack(_redoStack);
+        return true;
+    }
+
+    public bool SmartFillMask(SelectionMask mask)
+    {
+        ThrowIfDisposed();
+        PushUndo(includeBitmap: true);
+        if (!ImageRegionOperations.SmartFillMask(_baseBitmap, mask))
+        {
+            CancelUndo();
+            return false;
+        }
+        ClearStack(_redoStack);
+        return true;
+    }
+
     public bool Undo()
     {
         ThrowIfDisposed();

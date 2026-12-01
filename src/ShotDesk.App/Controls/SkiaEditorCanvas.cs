@@ -26,6 +26,10 @@ public sealed class SkiaEditorCanvas : Control
     private AnnotationItem? _inProgressAnnotation;
     private AnnotationTool _activeTool = AnnotationTool.Select;
     private SKRect? _selectionRect;
+    private SelectionMask? _selectionMask;
+    private (int X, int Y)? _lastWandSeed;
+    private int _magicWandTolerance = 24;
+    private bool _magicWandContiguous = true;
     private SKRect? _cropRect;
     private SKRect _cropInitialRect;
     private CropHandle _activeCropHandle = CropHandle.None;
@@ -61,21 +65,24 @@ public sealed class SkiaEditorCanvas : Control
             {
                 _cropRect = null;
                 _activeCropHandle = CropHandle.None;
-                Cursor = null;
+                Cursor = value == AnnotationTool.MagicWand ? new Cursor(StandardCursorType.Cross) : null;
                 InvalidateVisual();
                 CropModeChanged?.Invoke(this, EventArgs.Empty);
             }
             else
             {
-                Cursor = null;
+                Cursor = value == AnnotationTool.MagicWand ? new Cursor(StandardCursorType.Cross) : null;
             }
         }
     }
 
     public SKColor ActiveColor { get; set; } = new(239, 68, 68);
     public float ActiveStrokeWidth { get; set; } = 3.5f;
-    public bool HasSelection => _selectionRect is { Width: >= 2, Height: >= 2 };
+    public bool HasSelection => (_selectionRect is { Width: >= 2, Height: >= 2 }) || (_selectionMask is { IsEmpty: false });
     public SKRect? SelectionRect => _selectionRect;
+    public SelectionMask? SelectionMask => _selectionMask;
+    public int MagicWandTolerance => _magicWandTolerance;
+    public bool MagicWandContiguous => _magicWandContiguous;
     public bool IsCropActive => _activeTool == AnnotationTool.Crop && _cropRect is not null && _document is not null;
     public SKRect? CropRect => _cropRect;
     public bool HasPendingCropChanges =>
@@ -108,6 +115,8 @@ public sealed class SkiaEditorCanvas : Control
         _document = document;
         _inProgressAnnotation = null;
         _selectionRect = null;
+        _selectionMask = null;
+        _lastWandSeed = null;
         _cropRect = _activeTool == AnnotationTool.Crop && document is not null
             ? new SKRect(0, 0, document.Width, document.Height)
             : null;
@@ -118,6 +127,34 @@ public sealed class SkiaEditorCanvas : Control
         SelectionChanged?.Invoke(this, EventArgs.Empty);
         CropModeChanged?.Invoke(this, EventArgs.Empty);
         DocumentChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void SetMagicWandOptions(int tolerance, bool contiguous)
+    {
+        int clamped = Math.Clamp(tolerance, 0, 255);
+        if (_magicWandTolerance == clamped && _magicWandContiguous == contiguous)
+            return;
+
+        _magicWandTolerance = clamped;
+        _magicWandContiguous = contiguous;
+
+        if (_document is not null && _lastWandSeed is { } seed && _selectionMask is not null)
+            SelectMagicWandAt(seed.X, seed.Y);
+    }
+
+    public void SelectMagicWandAt(int x, int y)
+    {
+        if (_document is null) return;
+        int px = Math.Clamp(x, 0, _document.Width - 1);
+        int py = Math.Clamp(y, 0, _document.Height - 1);
+        _selectionRect = null;
+        _lastWandSeed = (px, py);
+        var mask = ImageRegionOperations.CreateMagicWandMask(
+            _document.BaseBitmap, px, py, _magicWandTolerance, _magicWandContiguous);
+        _selectionMask = mask.IsEmpty ? null : mask;
+        RebuildPreview();
+        InvalidateVisual();
+        SelectionChanged?.Invoke(this, EventArgs.Empty);
     }
 
     public bool ApplyCrop()
@@ -157,8 +194,10 @@ public sealed class SkiaEditorCanvas : Control
 
     public void ClearSelection()
     {
-        if (_selectionRect is null) return;
+        if (_selectionRect is null && _selectionMask is null) return;
         _selectionRect = null;
+        _selectionMask = null;
+        _lastWandSeed = null;
         RebuildPreview();
         InvalidateVisual();
         SelectionChanged?.Invoke(this, EventArgs.Empty);
@@ -166,9 +205,14 @@ public sealed class SkiaEditorCanvas : Control
 
     public bool EraseSelectionToTransparent()
     {
-        if (_document is null || _selectionRect is not { } rect || !HasSelection) return false;
-        if (!_document.EraseRegionToTransparent(rect)) return false;
+        if (_document is null || !HasSelection) return false;
+        bool ok = _selectionMask is { IsEmpty: false } mask
+            ? _document.EraseMaskToTransparent(mask)
+            : _selectionRect is { } rect && _document.EraseRegionToTransparent(rect);
+        if (!ok) return false;
         _selectionRect = null;
+        _selectionMask = null;
+        _lastWandSeed = null;
         SelectionChanged?.Invoke(this, EventArgs.Empty);
         RefreshCanvas();
         return true;
@@ -176,9 +220,14 @@ public sealed class SkiaEditorCanvas : Control
 
     public bool FillSelectionWithColor()
     {
-        if (_document is null || _selectionRect is not { } rect || !HasSelection) return false;
-        if (!_document.FillRegionWithColor(rect, ActiveColor)) return false;
+        if (_document is null || !HasSelection) return false;
+        bool ok = _selectionMask is { IsEmpty: false } mask
+            ? _document.FillMaskWithColor(mask, ActiveColor)
+            : _selectionRect is { } rect && _document.FillRegionWithColor(rect, ActiveColor);
+        if (!ok) return false;
         _selectionRect = null;
+        _selectionMask = null;
+        _lastWandSeed = null;
         SelectionChanged?.Invoke(this, EventArgs.Empty);
         RefreshCanvas();
         return true;
@@ -186,9 +235,14 @@ public sealed class SkiaEditorCanvas : Control
 
     public bool SmartFillSelection()
     {
-        if (_document is null || _selectionRect is not { } rect || !HasSelection) return false;
-        if (!_document.SmartFillRegion(rect)) return false;
+        if (_document is null || !HasSelection) return false;
+        bool ok = _selectionMask is { IsEmpty: false } mask
+            ? _document.SmartFillMask(mask)
+            : _selectionRect is { } rect && _document.SmartFillRegion(rect);
+        if (!ok) return false;
         _selectionRect = null;
+        _selectionMask = null;
+        _lastWandSeed = null;
         SelectionChanged?.Invoke(this, EventArgs.Empty);
         RefreshCanvas();
         return true;
@@ -196,6 +250,12 @@ public sealed class SkiaEditorCanvas : Control
 
     public void RefreshCanvas()
     {
+        if (_selectionMask is not null && (_document is null || _selectionMask.Width != _document.Width || _selectionMask.Height != _document.Height))
+        {
+            _selectionMask = null;
+            _lastWandSeed = null;
+            SelectionChanged?.Invoke(this, EventArgs.Empty);
+        }
         if (_cropRect is not null)
         {
             _cropRect = _document is not null
@@ -267,6 +327,12 @@ public sealed class SkiaEditorCanvas : Control
             return;
         }
 
+        if (ActiveTool == AnnotationTool.MagicWand)
+        {
+            SelectMagicWandAt((int)skPt.X, (int)skPt.Y);
+            return;
+        }
+
         if (ActiveTool == AnnotationTool.Crop)
         {
             if (_cropRect is null)
@@ -294,7 +360,11 @@ public sealed class SkiaEditorCanvas : Control
         _freehandPoints.Clear();
         _freehandPoints.Add(skPt);
         if (ActiveTool == AnnotationTool.Select)
+        {
             _selectionRect = null;
+            _selectionMask = null;
+            _lastWandSeed = null;
+        }
         e.Pointer.Capture(this);
     }
 
@@ -647,9 +717,59 @@ public sealed class SkiaEditorCanvas : Control
             }
         }
 
+        if (_selectionMask is { IsEmpty: false } selMask && selMask.Width == w && selMask.Height == h)
+            DrawSelectionMaskOverlay(surface, selMask);
+
         using var locked = _previewBitmap.Lock();
         long byteCount = (long)w * h * 4;
         Buffer.MemoryCopy(surface.GetPixels().ToPointer(), locked.Address.ToPointer(), byteCount, byteCount);
+    }
+
+    private static unsafe void DrawSelectionMaskOverlay(SKBitmap surface, SelectionMask mask)
+    {
+        byte* basePtr = (byte*)surface.GetPixels().ToPointer();
+        int stride = surface.RowBytes;
+        int w = mask.Width;
+        int h = mask.Height;
+        var b = mask.Bounds;
+        var m = mask.Mask;
+
+        for (int y = b.Top; y < b.Bottom; y++)
+        {
+            byte* rowPtr = basePtr + y * stride;
+            int rowIdx = y * w;
+            for (int x = b.Left; x < b.Right; x++)
+            {
+                int idx = rowIdx + x;
+                if (m[idx] == 0) continue;
+
+                bool isEdge = x == 0 || x == w - 1 || y == 0 || y == h - 1
+                    || m[idx - 1] == 0 || m[idx + 1] == 0
+                    || m[idx - w] == 0 || m[idx + w] == 0;
+
+                byte* p = rowPtr + x * 4;
+                if (isEdge)
+                {
+                    bool dashLight = (((x + y) / 4) & 1) == 0;
+                    if (dashLight)
+                    {
+                        p[0] = 255; p[1] = 255; p[2] = 255; p[3] = 255;
+                    }
+                    else
+                    {
+                        p[0] = 248; p[1] = 189; p[2] = 56; p[3] = 255;
+                    }
+                }
+                else
+                {
+                    // Soft sky-blue tint (#38BDF8 at ~28% opacity)
+                    p[0] = (byte)((p[0] * 184 + 248 * 71) / 255);
+                    p[1] = (byte)((p[1] * 184 + 189 * 71) / 255);
+                    p[2] = (byte)((p[2] * 184 + 56 * 71) / 255);
+                    p[3] = 255;
+                }
+            }
+        }
     }
 
     private static void DrawCheckerboard(SKCanvas canvas, int width, int height)

@@ -53,6 +53,9 @@
           <Button Name="ToolSelect" Classes="iconBtn active" Tag="Select" Click="OnToolClick">
             <Path Data="M5 3l6 16 2.4-6.6L20 10z" />
           </Button>
+          <Button Name="ToolMagicWand" Classes="iconBtn" Tag="MagicWand" Click="OnToolClick">
+            <Path Data="M4 20L14 10 M15 3v3 M15 12v3 M9 9h3 M18 9h3 M11 5l2 2 M17 11l2 2" />
+          </Button>
           <Button Name="ToolPan" Classes="iconBtn" Tag="Pan" Click="OnToolClick">
             <Path Data="M12 3v18 M3 12h18 M9 6l3-3 3 3 M9 18l3 3 3-3 M6 9l-3 3 3 3 M18 9l3 3-3 3" />
           </Button>
@@ -106,6 +109,15 @@
             <Border Classes="vsep" Margin="0,6,4,6" />
             <Button Name="BtnApplyCrop" Classes="primaryBtn" Click="OnApplyCropClick" />
             <Button Name="BtnCancelCrop" Classes="toolBtn" Click="OnCancelCropClick" />
+          </StackPanel>
+
+          <!-- Magic wand options: shown while Magic Wand tool is active. -->
+          <StackPanel Name="MagicWandOptions" Orientation="Horizontal" Spacing="6" IsVisible="False" VerticalAlignment="Center" Margin="4,2,0,2">
+            <Border Classes="vsep" Margin="0,6,4,6" />
+            <TextBlock Name="WandToleranceLabel" VerticalAlignment="Center" Foreground="#CBD5E1" FontSize="12" />
+            <Slider Name="WandToleranceSlider" Minimum="0" Maximum="100" Value="24" Width="84" VerticalAlignment="Center" ValueChanged="OnMagicWandOptionChanged" />
+            <TextBlock Name="WandToleranceValue" Text="24" Width="24" VerticalAlignment="Center" Foreground="#94A3B8" FontSize="12" />
+            <CheckBox Name="WandContiguousCheck" IsChecked="True" VerticalAlignment="Center" Foreground="#CBD5E1" FontSize="12" IsCheckedChanged="OnMagicWandContiguousChanged" />
           </StackPanel>
         </WrapPanel>
 

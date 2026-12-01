@@ -2,6 +2,25 @@ using SkiaSharp;
 
 namespace ShotDesk.Core.Editor;
 
+public sealed class SelectionMask
+{
+    public SelectionMask(int width, int height, byte[] mask, SKRectI bounds, int selectedPixelCount)
+    {
+        Width = width;
+        Height = height;
+        Mask = mask;
+        Bounds = bounds;
+        SelectedPixelCount = selectedPixelCount;
+    }
+
+    public int Width { get; }
+    public int Height { get; }
+    public byte[] Mask { get; }
+    public SKRectI Bounds { get; }
+    public int SelectedPixelCount { get; }
+    public bool IsEmpty => SelectedPixelCount <= 0;
+}
+
 /// <summary>
 /// Pixel-level region operations for transparent erase, solid fill, and
 /// boundary-interpolated smart fill (inpainting).
@@ -203,6 +222,357 @@ public static class ImageRegionOperations
                 p[1] = (byte)Math.Clamp(MathF.Round(gBuf[idx]), 0f, 255f);
                 p[2] = (byte)Math.Clamp(MathF.Round(rBuf[idx]), 0f, 255f);
                 p[3] = (byte)Math.Clamp(MathF.Round(aBuf[idx]), 0f, 255f);
+            }
+        }
+
+        if (ensured is not null)
+        {
+            using var canvas = new SKCanvas(bitmap);
+            using var paint = new SKPaint { BlendMode = SKBlendMode.Src };
+            canvas.DrawBitmap(ensured, 0, 0, paint);
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Builds a pixel selection mask starting from (seedX, seedY) matching pixels within the color tolerance.
+    /// When contiguous is true, only pixels connected to the seed are selected (Magic Wand);
+    /// when false, all matching pixels across the entire image are selected (Select by Color).
+    /// </summary>
+    public static unsafe SelectionMask CreateMagicWandMask(
+        SKBitmap bitmap,
+        int seedX,
+        int seedY,
+        int tolerance = 24,
+        bool contiguous = true)
+    {
+        int w = bitmap.Width;
+        int h = bitmap.Height;
+        if (w <= 0 || h <= 0 || seedX < 0 || seedX >= w || seedY < 0 || seedY >= h)
+            return new SelectionMask(w, h, Array.Empty<byte>(), SKRectI.Empty, 0);
+
+        int tol = Math.Clamp(tolerance, 0, 255);
+        using var ensured = bitmap.ColorType == SKColorType.Bgra8888
+            ? null
+            : bitmap.Copy(SKColorType.Bgra8888);
+        var src = ensured ?? bitmap;
+
+        byte* basePtr = (byte*)src.GetPixels().ToPointer();
+        int stride = src.RowBytes;
+        byte* seedPtr = basePtr + seedY * stride + seedX * 4;
+        byte sb = seedPtr[0];
+        byte sg = seedPtr[1];
+        byte sr = seedPtr[2];
+        byte sa = seedPtr[3];
+
+        bool Matches(int x, int y)
+        {
+            byte* p = basePtr + y * stride + x * 4;
+            return Math.Abs(p[0] - sb) <= tol
+                && Math.Abs(p[1] - sg) <= tol
+                && Math.Abs(p[2] - sr) <= tol
+                && Math.Abs(p[3] - sa) <= tol;
+        }
+
+        var mask = new byte[w * h];
+        int minX = w, minY = h, maxX = -1, maxY = -1;
+        int count = 0;
+
+        if (!contiguous)
+        {
+            for (int y = 0; y < h; y++)
+            {
+                int rowOffset = y * w;
+                for (int x = 0; x < w; x++)
+                {
+                    if (!Matches(x, y)) continue;
+                    mask[rowOffset + x] = 255;
+                    count++;
+                    if (x < minX) minX = x;
+                    if (x > maxX) maxX = x;
+                    if (y < minY) minY = y;
+                    if (y > maxY) maxY = y;
+                }
+            }
+        }
+        else
+        {
+            var queue = new int[w * h];
+            int head = 0;
+            int tail = 0;
+            int startIdx = seedY * w + seedX;
+            mask[startIdx] = 255;
+            queue[tail++] = startIdx;
+
+            while (head < tail)
+            {
+                int idx = queue[head++];
+                int y = idx / w;
+                int x = idx - y * w;
+
+                count++;
+                if (x < minX) minX = x;
+                if (x > maxX) maxX = x;
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
+
+                if (x > 0)
+                {
+                    int n = idx - 1;
+                    if (mask[n] == 0 && Matches(x - 1, y)) { mask[n] = 255; queue[tail++] = n; }
+                }
+                if (x + 1 < w)
+                {
+                    int n = idx + 1;
+                    if (mask[n] == 0 && Matches(x + 1, y)) { mask[n] = 255; queue[tail++] = n; }
+                }
+                if (y > 0)
+                {
+                    int n = idx - w;
+                    if (mask[n] == 0 && Matches(x, y - 1)) { mask[n] = 255; queue[tail++] = n; }
+                }
+                if (y + 1 < h)
+                {
+                    int n = idx + w;
+                    if (mask[n] == 0 && Matches(x, y + 1)) { mask[n] = 255; queue[tail++] = n; }
+                }
+            }
+        }
+
+        var bounds = count > 0 ? new SKRectI(minX, minY, maxX + 1, maxY + 1) : SKRectI.Empty;
+        return new SelectionMask(w, h, mask, bounds, count);
+    }
+
+    public static unsafe bool EraseMaskToTransparent(SKBitmap bitmap, SelectionMask mask)
+    {
+        if (mask.IsEmpty || mask.Width != bitmap.Width || mask.Height != bitmap.Height)
+            return false;
+
+        using var ensured = bitmap.ColorType == SKColorType.Bgra8888
+            ? null
+            : bitmap.Copy(SKColorType.Bgra8888);
+        var target = ensured ?? bitmap;
+
+        byte* basePtr = (byte*)target.GetPixels().ToPointer();
+        int stride = target.RowBytes;
+        int w = bitmap.Width;
+        var b = mask.Bounds;
+
+        for (int y = b.Top; y < b.Bottom; y++)
+        {
+            byte* rowPtr = basePtr + y * stride;
+            int rowIdx = y * w;
+            for (int x = b.Left; x < b.Right; x++)
+            {
+                if (mask.Mask[rowIdx + x] == 0) continue;
+                byte* p = rowPtr + x * 4;
+                p[0] = 0; p[1] = 0; p[2] = 0; p[3] = 0;
+            }
+        }
+
+        if (ensured is not null)
+        {
+            using var canvas = new SKCanvas(bitmap);
+            using var paint = new SKPaint { BlendMode = SKBlendMode.Src };
+            canvas.DrawBitmap(ensured, 0, 0, paint);
+        }
+
+        return true;
+    }
+
+    public static unsafe bool FillMaskWithColor(SKBitmap bitmap, SelectionMask mask, SKColor color)
+    {
+        if (mask.IsEmpty || mask.Width != bitmap.Width || mask.Height != bitmap.Height)
+            return false;
+
+        using var ensured = bitmap.ColorType == SKColorType.Bgra8888
+            ? null
+            : bitmap.Copy(SKColorType.Bgra8888);
+        var target = ensured ?? bitmap;
+
+        byte* basePtr = (byte*)target.GetPixels().ToPointer();
+        int stride = target.RowBytes;
+        int w = bitmap.Width;
+        var b = mask.Bounds;
+
+        byte a = color.Alpha;
+        byte r = bitmap.AlphaType == SKAlphaType.Premul ? (byte)(color.Red * a / 255) : color.Red;
+        byte g = bitmap.AlphaType == SKAlphaType.Premul ? (byte)(color.Green * a / 255) : color.Green;
+        byte bl = bitmap.AlphaType == SKAlphaType.Premul ? (byte)(color.Blue * a / 255) : color.Blue;
+
+        for (int y = b.Top; y < b.Bottom; y++)
+        {
+            byte* rowPtr = basePtr + y * stride;
+            int rowIdx = y * w;
+            for (int x = b.Left; x < b.Right; x++)
+            {
+                if (mask.Mask[rowIdx + x] == 0) continue;
+                byte* p = rowPtr + x * 4;
+                p[0] = bl; p[1] = g; p[2] = r; p[3] = a;
+            }
+        }
+
+        if (ensured is not null)
+        {
+            using var canvas = new SKCanvas(bitmap);
+            using var paint = new SKPaint { BlendMode = SKBlendMode.Src };
+            canvas.DrawBitmap(ensured, 0, 0, paint);
+        }
+
+        return true;
+    }
+
+    public static unsafe bool SmartFillMask(SKBitmap bitmap, SelectionMask mask)
+    {
+        if (mask.IsEmpty || mask.Width != bitmap.Width || mask.Height != bitmap.Height)
+            return false;
+
+        int imgW = bitmap.Width;
+        int imgH = bitmap.Height;
+        if (mask.SelectedPixelCount >= imgW * imgH)
+            return EraseMaskToTransparent(bitmap, mask);
+
+        using var ensured = bitmap.ColorType == SKColorType.Bgra8888
+            ? null
+            : bitmap.Copy(SKColorType.Bgra8888);
+        var target = ensured ?? bitmap;
+
+        byte* basePtr = (byte*)target.GetPixels().ToPointer();
+        int stride = target.RowBytes;
+        var bounds = mask.Bounds;
+        int bw = bounds.Width;
+        int bh = bounds.Height;
+        int total = bw * bh;
+
+        var bBuf = new float[total];
+        var gBuf = new float[total];
+        var rBuf = new float[total];
+        var aBuf = new float[total];
+        var filled = new bool[total];
+
+        // Seed known boundary colors around the mask
+        var frontier = new Queue<int>();
+        for (int y = 0; y < bh; y++)
+        {
+            int sy = bounds.Top + y;
+            for (int x = 0; x < bw; x++)
+            {
+                int sx = bounds.Left + x;
+                int lIdx = y * bw + x;
+                if (mask.Mask[sy * imgW + sx] == 0)
+                {
+                    byte* p = basePtr + sy * stride + sx * 4;
+                    bBuf[lIdx] = p[0]; gBuf[lIdx] = p[1]; rBuf[lIdx] = p[2]; aBuf[lIdx] = p[3];
+                    filled[lIdx] = true;
+                }
+                else
+                {
+                    // Check if any 4-neighbor outside the mask has a valid color
+                    float sb = 0f, sg = 0f, sr = 0f, sa = 0f;
+                    int cnt = 0;
+                    void SampleNeighbor(int nx, int ny)
+                    {
+                        if (nx < 0 || nx >= imgW || ny < 0 || ny >= imgH) return;
+                        if (mask.Mask[ny * imgW + nx] != 0) return;
+                        byte* p = basePtr + ny * stride + nx * 4;
+                        sb += p[0]; sg += p[1]; sr += p[2]; sa += p[3];
+                        cnt++;
+                    }
+                    SampleNeighbor(sx - 1, sy);
+                    SampleNeighbor(sx + 1, sy);
+                    SampleNeighbor(sx, sy - 1);
+                    SampleNeighbor(sx, sy + 1);
+                    if (cnt > 0)
+                    {
+                        bBuf[lIdx] = sb / cnt; gBuf[lIdx] = sg / cnt; rBuf[lIdx] = sr / cnt; aBuf[lIdx] = sa / cnt;
+                        filled[lIdx] = true;
+                        frontier.Enqueue(lIdx);
+                    }
+                }
+            }
+        }
+
+        // Breadth-first inward propagation for initial estimate
+        while (frontier.Count > 0)
+        {
+            int lIdx = frontier.Dequeue();
+            int y = lIdx / bw;
+            int x = lIdx - y * bw;
+            void Propagate(int nx, int ny)
+            {
+                if (nx < 0 || nx >= bw || ny < 0 || ny >= bh) return;
+                int nIdx = ny * bw + nx;
+                if (filled[nIdx]) return;
+                bBuf[nIdx] = bBuf[lIdx]; gBuf[nIdx] = gBuf[lIdx]; rBuf[nIdx] = rBuf[lIdx]; aBuf[nIdx] = aBuf[lIdx];
+                filled[nIdx] = true;
+                frontier.Enqueue(nIdx);
+            }
+            Propagate(x - 1, y);
+            Propagate(x + 1, y);
+            Propagate(x, y - 1);
+            Propagate(x, y + 1);
+        }
+
+        // Smooth with harmonic relaxation on masked pixels only
+        int iterations = Math.Clamp(Math.Max(bw, bh) / 2, 12, 60);
+        for (int iter = 0; iter < iterations; iter++)
+        {
+            for (int y = 0; y < bh; y++)
+            {
+                int sy = bounds.Top + y;
+                for (int x = 0; x < bw; x++)
+                {
+                    int sx = bounds.Left + x;
+                    if (mask.Mask[sy * imgW + sx] == 0) continue;
+
+                    float sb = 0f, sg = 0f, sr = 0f, sa = 0f;
+                    int cnt = 0;
+                    void Acc(int nx, int ny)
+                    {
+                        int gx = bounds.Left + nx;
+                        int gy = bounds.Top + ny;
+                        if (gx < 0 || gx >= imgW || gy < 0 || gy >= imgH) return;
+                        if (nx >= 0 && nx < bw && ny >= 0 && ny < bh)
+                        {
+                            int n = ny * bw + nx;
+                            sb += bBuf[n]; sg += gBuf[n]; sr += rBuf[n]; sa += aBuf[n];
+                        }
+                        else
+                        {
+                            byte* p = basePtr + gy * stride + gx * 4;
+                            sb += p[0]; sg += p[1]; sr += p[2]; sa += p[3];
+                        }
+                        cnt++;
+                    }
+                    Acc(x - 1, y);
+                    Acc(x + 1, y);
+                    Acc(x, y - 1);
+                    Acc(x, y + 1);
+
+                    if (cnt > 0)
+                    {
+                        int lIdx = y * bw + x;
+                        bBuf[lIdx] = sb / cnt; gBuf[lIdx] = sg / cnt; rBuf[lIdx] = sr / cnt; aBuf[lIdx] = sa / cnt;
+                    }
+                }
+            }
+        }
+
+        for (int y = 0; y < bh; y++)
+        {
+            int sy = bounds.Top + y;
+            byte* rowPtr = basePtr + sy * stride;
+            for (int x = 0; x < bw; x++)
+            {
+                int sx = bounds.Left + x;
+                if (mask.Mask[sy * imgW + sx] == 0) continue;
+                int lIdx = y * bw + x;
+                byte* p = rowPtr + sx * 4;
+                p[0] = (byte)Math.Clamp(MathF.Round(bBuf[lIdx]), 0f, 255f);
+                p[1] = (byte)Math.Clamp(MathF.Round(gBuf[lIdx]), 0f, 255f);
+                p[2] = (byte)Math.Clamp(MathF.Round(rBuf[lIdx]), 0f, 255f);
+                p[3] = (byte)Math.Clamp(MathF.Round(aBuf[lIdx]), 0f, 255f);
             }
         }
 

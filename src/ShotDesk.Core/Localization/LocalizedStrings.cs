@@ -52,6 +52,7 @@ public sealed class LocalizedStrings
 
     public string EditorTitle => IsKorean ? "Chojema ShotDesk 편집기" : "Chojema ShotDesk Editor";
     public string ToolSelect => IsKorean ? "선택" : "Select";
+    public string ToolMagicWand => IsKorean ? "마술봉 (유사색 선택)" : "Magic Wand";
     public string ToolPan => IsKorean ? "이동" : "Pan";
     public string ToolRectangle => IsKorean ? "사각형" : "Rectangle";
     public string ToolEllipse => IsKorean ? "원형" : "Ellipse";
@@ -98,7 +99,13 @@ public sealed class LocalizedStrings
     public string ActionZoomIn => IsKorean ? "확대" : "Zoom In";
     public string ActionZoomOut => IsKorean ? "축소" : "Zoom Out";
     public string TipSelect => IsKorean ? "선택 (Esc: 선택 해제, Delete: 투명 삭제)" : "Select (Esc: clear, Delete: erase to transparent)";
+    public string TipMagicWand => IsKorean ? "마술봉 (클릭한 색상과 같거나 유사한 영역 선택, Delete: 투명 삭제, Esc: 해제)" : "Magic Wand (select matching/similar colors, Delete: erase, Esc: clear)";
     public string TipPan => IsKorean ? "이동 (Space+드래그 또는 가운데 버튼 드래그)" : "Pan (Space+drag or middle-button drag)";
+    public string MagicWandToleranceLabel => IsKorean ? "허용 오차" : "Tolerance";
+    public string MagicWandContiguousLabel => IsKorean ? "인접 영역만" : "Contiguous";
+    public string StatusMagicWandSelected(int pixels) => IsKorean
+        ? $"{pixels:N0} px 선택됨 (Delete: 투명 삭제, Esc: 선택 해제)"
+        : $"{pixels:N0} px selected (Delete: erase, Esc: clear)";
     public string TipCrop => IsKorean ? "자르기 (핸들 드래그 후 Enter 적용, Esc 취소)" : "Crop (drag handles, Enter to apply, Esc to cancel)";
     public string TipStrokeThin => IsKorean ? "선 굵기: 가늘게" : "Stroke: thin";
     public string TipStrokeMedium => IsKorean ? "선 굵기: 보통" : "Stroke: medium";

@@ -33,4 +33,17 @@ iconutil -c icns "$ICONSET_DIR" -o "$APP_BUNDLE/Contents/Resources/AppIcon.icns"
 rm -rf "$ICONSET_DIR" "$OUT_DIR/publish"
 
 chmod +x "$APP_BUNDLE/Contents/MacOS/ChojemaShotDesk"
-echo "Created: $APP_BUNDLE"
+
+SIGN_ID="${CODESIGN_IDENTITY:-}"
+LOCAL_KC="$HOME/.config/shotdesk/codesign.keychain-db"
+if [ -n "$SIGN_ID" ]; then
+  codesign --force --deep --sign "$SIGN_ID" "$APP_BUNDLE"
+elif [ -f "$LOCAL_KC" ]; then
+  security unlock-keychain -p "shotdesk-local-signing-keychain" "$LOCAL_KC" >/dev/null 2>&1 || true
+  codesign --force --deep --keychain "$LOCAL_KC" --sign "Chojema ShotDesk Local" "$APP_BUNDLE"
+  SIGN_ID="Chojema ShotDesk Local"
+else
+  SIGN_ID="-"
+  codesign --force --deep --sign "-" "$APP_BUNDLE"
+fi
+echo "Created: $APP_BUNDLE (signed with: $SIGN_ID)"

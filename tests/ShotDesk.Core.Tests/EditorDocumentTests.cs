@@ -384,6 +384,64 @@ public class EditorDocumentTests
     }
 
     [Fact]
+    public void MagicWand_ContiguousAndGlobal_SelectsExpectedPixels()
+    {
+        using var bmp = new SKBitmap(60, 40, SKColorType.Bgra8888, SKAlphaType.Premul);
+        using (var canvas = new SKCanvas(bmp))
+        {
+            canvas.Clear(new SKColor(240, 240, 240, 255));
+            using var blue1 = new SKPaint { Color = new SKColor(20, 100, 220, 255) };
+            using var blue2 = new SKPaint { Color = new SKColor(25, 105, 215, 255) };
+            canvas.DrawRect(5, 5, 10, 10, blue1);   // 100 px
+            canvas.DrawRect(35, 20, 10, 10, blue2); // 100 px (similar color, separate)
+        }
+
+        var contiguous = ImageRegionOperations.CreateMagicWandMask(bmp, 8, 8, tolerance: 12, contiguous: true);
+        Assert.Equal(100, contiguous.SelectedPixelCount);
+        Assert.Equal(new SKRectI(5, 5, 15, 15), contiguous.Bounds);
+
+        var global = ImageRegionOperations.CreateMagicWandMask(bmp, 8, 8, tolerance: 12, contiguous: false);
+        Assert.Equal(200, global.SelectedPixelCount);
+        Assert.Equal(new SKRectI(5, 5, 45, 30), global.Bounds);
+
+        var strictGlobal = ImageRegionOperations.CreateMagicWandMask(bmp, 8, 8, tolerance: 0, contiguous: false);
+        Assert.Equal(100, strictGlobal.SelectedPixelCount);
+    }
+
+    [Fact]
+    public void EraseFillAndSmartFillMask_SupportUndoRedo()
+    {
+        using var bmp = new SKBitmap(60, 60, SKColorType.Bgra8888, SKAlphaType.Premul);
+        using (var canvas = new SKCanvas(bmp))
+        {
+            canvas.Clear(new SKColor(100, 150, 200, 255));
+            using var red = new SKPaint { Color = SKColors.Red };
+            canvas.DrawRect(20, 20, 16, 16, red);
+        }
+
+        using var doc = new EditorDocument(bmp);
+        var mask = ImageRegionOperations.CreateMagicWandMask(doc.BaseBitmap, 25, 25, tolerance: 8, contiguous: true);
+        Assert.Equal(256, mask.SelectedPixelCount);
+
+        Assert.True(doc.EraseMaskToTransparent(mask));
+        Assert.Equal(0, doc.BaseBitmap.GetPixel(25, 25).Alpha);
+        Assert.Equal(255, doc.BaseBitmap.GetPixel(5, 5).Alpha);
+
+        Assert.True(doc.Undo());
+        Assert.Equal(SKColors.Red, doc.BaseBitmap.GetPixel(25, 25));
+
+        Assert.True(doc.FillMaskWithColor(mask, new SKColor(10, 200, 30, 255)));
+        Assert.Equal(new SKColor(10, 200, 30, 255), doc.BaseBitmap.GetPixel(25, 25));
+
+        Assert.True(doc.Undo());
+        Assert.True(doc.SmartFillMask(mask));
+        var filled = doc.BaseBitmap.GetPixel(25, 25);
+        Assert.InRange(filled.Red, 95, 105);
+        Assert.InRange(filled.Green, 145, 155);
+        Assert.InRange(filled.Blue, 195, 205);
+    }
+
+    [Fact]
     public void AddBorderTornEdgeAndCutout_TransformBitmapAndSupportUndo()
     {
         using var bmp = new SKBitmap(200, 160, SKColorType.Bgra8888, SKAlphaType.Premul);
