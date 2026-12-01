@@ -689,50 +689,55 @@ public partial class EditorWindow : Window
             _statusText.Text = LocalizedStrings.Current.StatusCopied;
     }
 
-    private void OnSaveClick(object? sender, RoutedEventArgs e) => SaveCurrentDocument();
+    private async void OnSaveClick(object? sender, RoutedEventArgs e) => await SaveWithPickerAsync();
 
-    private bool SaveCurrentDocument()
+    private async void OnSaveAsClick(object? sender, RoutedEventArgs e) => await SaveWithPickerAsync();
+
+    private async Task<bool> SaveWithPickerAsync()
     {
         if (_canvas.Document is not { } document) return false;
-        if (string.IsNullOrWhiteSpace(_settings.DefaultSaveDirectory))
-        {
-            _statusText.Text = LocalizedStrings.Current.StatusSaveFailed;
-            return false;
-        }
-        string ext = _settings.DefaultFormat switch
+
+        string defaultExt = _settings.DefaultFormat switch
         {
             ExportImageFormat.Jpeg => "jpg",
             ExportImageFormat.WebP => "webp",
             _ => "png"
         };
-        string fileName = $"ShotDesk_{DateTime.Now:yyyyMMdd_HHmmss}.{ext}";
-        string fullPath = Path.Combine(_settings.DefaultSaveDirectory, fileName);
-        var skFmt = _settings.DefaultFormat switch
-        {
-            ExportImageFormat.Jpeg => SKEncodedImageFormat.Jpeg,
-            ExportImageFormat.WebP => SKEncodedImageFormat.Webp,
-            _ => SKEncodedImageFormat.Png
-        };
-        return TrySave(document, fullPath, skFmt, overwrite: false);
-    }
 
-    private async void OnSaveAsClick(object? sender, RoutedEventArgs e)
-    {
-        if (_canvas.Document is not { } document) return;
+        IStorageFolder? startLocation = null;
+        if (!string.IsNullOrWhiteSpace(_settings.DefaultSaveDirectory))
+        {
+            try
+            {
+                Directory.CreateDirectory(_settings.DefaultSaveDirectory);
+                startLocation = await StorageProvider.TryGetFolderFromPathAsync(_settings.DefaultSaveDirectory);
+            }
+            catch
+            {
+                // Fallback to OS default folder if configured directory cannot be resolved
+            }
+        }
+
+        var pngType = new FilePickerFileType("PNG") { Patterns = new[] { "*.png" } };
+        var jpegType = new FilePickerFileType("JPEG") { Patterns = new[] { "*.jpg", "*.jpeg" } };
+        var webpType = new FilePickerFileType("WebP") { Patterns = new[] { "*.webp" } };
+        var choices = _settings.DefaultFormat switch
+        {
+            ExportImageFormat.Jpeg => new[] { jpegType, pngType, webpType },
+            ExportImageFormat.WebP => new[] { webpType, pngType, jpegType },
+            _ => new[] { pngType, jpegType, webpType }
+        };
+
         var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            SuggestedFileName = $"ShotDesk_{DateTime.Now:yyyyMMdd_HHmmss}.png",
-            DefaultExtension = "png",
+            SuggestedStartLocation = startLocation,
+            SuggestedFileName = $"ShotDesk_{DateTime.Now:yyyyMMdd_HHmmss}.{defaultExt}",
+            DefaultExtension = defaultExt,
             ShowOverwritePrompt = true,
-            FileTypeChoices = new[]
-            {
-                new FilePickerFileType("PNG") { Patterns = new[] { "*.png" } },
-                new FilePickerFileType("JPEG") { Patterns = new[] { "*.jpg", "*.jpeg" } },
-                new FilePickerFileType("WebP") { Patterns = new[] { "*.webp" } }
-            }
+            FileTypeChoices = choices
         });
 
-        if (file is null || !ReferenceEquals(_canvas.Document, document)) return;
+        if (file is null || !ReferenceEquals(_canvas.Document, document)) return false;
         var path = file.Path.LocalPath;
         var skFmt = path.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".jpeg", StringComparison.OrdinalIgnoreCase)
             ? SKEncodedImageFormat.Jpeg
@@ -740,7 +745,7 @@ public partial class EditorWindow : Window
                 ? SKEncodedImageFormat.Webp
                 : SKEncodedImageFormat.Png;
 
-        TrySave(document, path, skFmt, overwrite: true);
+        return TrySave(document, path, skFmt, overwrite: true);
     }
 
     private bool TrySave(EditorDocument document, string path, SKEncodedImageFormat format, bool overwrite)
@@ -1011,7 +1016,7 @@ public partial class EditorWindow : Window
             var dlg = new ConfirmSaveWindow();
             var choice = await dlg.ShowDialog<SavePromptChoice>(this);
             return !_isClosed && (choice == SavePromptChoice.DontSave ||
-                (choice == SavePromptChoice.Save && SaveCurrentDocument()));
+                (choice == SavePromptChoice.Save && await SaveWithPickerAsync()));
         }
         finally
         {

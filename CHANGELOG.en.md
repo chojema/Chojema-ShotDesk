@@ -2,6 +2,14 @@
 
 [한국어](CHANGELOG.md)
 
+## [0.2.6] - 2026-12-01
+
+### Changed
+
+- Clicking **Save** (`Cmd/Ctrl+S`) in the editor now opens the save dialog with the configured default save folder preselected, rather than saving immediately. The configured default format (PNG/JPEG/WebP) and timestamped filename are prefilled, and the unsaved-changes prompt uses the same flow.
+
+This release ships macOS DMGs (Apple Silicon and Intel) first. Windows binaries will be added after building and verifying on Windows.
+
 ## [0.2.5] - 2026-12-01
 
 ### Added
