@@ -26,9 +26,10 @@
   - Supports opening local image files (`Ctrl+O`), drag-and-drop, and pasting clipboard images (`Ctrl+V`).
   - On Windows (`Setup.exe`), automatically registers in both the Explorer context menu and **Open with** for supported image formats.
 - **Full-Featured Image Editing & Effects**:
-  - Annotations: Arrow, rectangle, ellipse, line, freehand pen, highlighter, pixelate blur, step numbers, text callouts, eyedropper, and stroke widths (S/M/L).
+  - Annotations: Arrow, rectangle, ellipse, line, freehand pen, highlighter, pixelate blur, step numbers, text callouts, **10 UI cursor & mouse action stamps** (pointer, hand, move, I-beam, crosshair, click highlight, left single/double-click, right click, wheel scroll), eyedropper, and stroke widths (S/M/L).
   - Region Editing: Marquee selection and **Magic Wand (similar color selection with tolerance and contiguous toggle)** with transparent erase (`Delete`), solid color fill, and boundary-interpolated smart fill.
   - Sizing & Cropping: **Interactive 8-handle Crop** (dimmed outside mask, rule-of-thirds guides, `Enter`/`Esc`), 9-anchor `Exact Crop`, aspect-locked `Resize`, and `Auto Trim` for outer margins.
+  - Safe Saving: Clicking Save (`Ctrl/Cmd+S`) opens the save dialog preselected to the configured default folder, and prompts before discarding unsaved edits.
   - Borders & Cutouts: One-click `Beautify` card background & shadow, outer `Border` (custom thickness and color), `Torn Edge` on all or individual sides, and horizontal/vertical `Cutout` with straight, wave, or torn-paper seam styles.
   - Canvas Navigation: `Ctrl + Mouse Wheel` (`Cmd + Wheel` on macOS) zoom, `Ctrl+0` / `Ctrl++` / `Ctrl+-` shortcuts, status-bar `100%` / `Fit` view modes, and canvas panning via `Pan` tool, `Space + Drag`, or `Middle Mouse Drag`.
   - Recent captures history strip and pixel-level Undo/Redo (`Ctrl+Z` / `Ctrl+Y`).
