@@ -27,6 +27,9 @@ public sealed class SkiaEditorCanvas : Control
     private AnnotationTool _activeTool = AnnotationTool.Select;
     private SKRect? _selectionRect;
     private SelectionMask? _selectionMask;
+    private Guid? _selectedCursorId;
+    private bool _isDraggingCursor;
+    private SKPoint _cursorDragDelta;
     private (int X, int Y)? _lastWandSeed;
     private int _magicWandTolerance = 24;
     private bool _magicWandContiguous = true;
@@ -79,6 +82,8 @@ public sealed class SkiaEditorCanvas : Control
     public SKColor ActiveColor { get; set; } = new(239, 68, 68);
     public float ActiveStrokeWidth { get; set; } = 3.5f;
     public bool HasSelection => (_selectionRect is { Width: >= 2, Height: >= 2 }) || (_selectionMask is { IsEmpty: false });
+    public bool HasCursorAnnotation => _document?.Annotations.OfType<CursorAnnotation>().Any() == true;
+    public bool HasSelectedCursor => _selectedCursorId is { } id && FindCursorById(id) is not null;
     public SKRect? SelectionRect => _selectionRect;
     public SelectionMask? SelectionMask => _selectionMask;
     public int MagicWandTolerance => _magicWandTolerance;
@@ -116,6 +121,9 @@ public sealed class SkiaEditorCanvas : Control
         _inProgressAnnotation = null;
         _selectionRect = null;
         _selectionMask = null;
+        _selectedCursorId = null;
+        _isDraggingCursor = false;
+        _cursorDragDelta = SKPoint.Empty;
         _lastWandSeed = null;
         _cropRect = _activeTool == AnnotationTool.Crop && document is not null
             ? new SKRect(0, 0, document.Width, document.Height)
@@ -194,13 +202,33 @@ public sealed class SkiaEditorCanvas : Control
 
     public void ClearSelection()
     {
-        if (_selectionRect is null && _selectionMask is null) return;
+        if (_selectionRect is null && _selectionMask is null && _selectedCursorId is null) return;
         _selectionRect = null;
         _selectionMask = null;
+        _selectedCursorId = null;
+        _isDraggingCursor = false;
+        _cursorDragDelta = SKPoint.Empty;
         _lastWandSeed = null;
         RebuildPreview();
         InvalidateVisual();
         SelectionChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public bool RemoveCursorAnnotation()
+    {
+        if (_document is null) return false;
+        Guid? targetId = HasSelectedCursor
+            ? _selectedCursorId
+            : _document.Annotations.OfType<CursorAnnotation>().LastOrDefault()?.Id;
+        if (targetId is not { } id || !_document.RemoveAnnotation(id))
+            return false;
+
+        _selectedCursorId = null;
+        _isDraggingCursor = false;
+        _cursorDragDelta = SKPoint.Empty;
+        SelectionChanged?.Invoke(this, EventArgs.Empty);
+        RefreshCanvas();
+        return true;
     }
 
     public bool EraseSelectionToTransparent()
@@ -212,6 +240,9 @@ public sealed class SkiaEditorCanvas : Control
         if (!ok) return false;
         _selectionRect = null;
         _selectionMask = null;
+        _selectedCursorId = null;
+        _isDraggingCursor = false;
+        _cursorDragDelta = SKPoint.Empty;
         _lastWandSeed = null;
         SelectionChanged?.Invoke(this, EventArgs.Empty);
         RefreshCanvas();
@@ -227,6 +258,9 @@ public sealed class SkiaEditorCanvas : Control
         if (!ok) return false;
         _selectionRect = null;
         _selectionMask = null;
+        _selectedCursorId = null;
+        _isDraggingCursor = false;
+        _cursorDragDelta = SKPoint.Empty;
         _lastWandSeed = null;
         SelectionChanged?.Invoke(this, EventArgs.Empty);
         RefreshCanvas();
@@ -242,6 +276,9 @@ public sealed class SkiaEditorCanvas : Control
         if (!ok) return false;
         _selectionRect = null;
         _selectionMask = null;
+        _selectedCursorId = null;
+        _isDraggingCursor = false;
+        _cursorDragDelta = SKPoint.Empty;
         _lastWandSeed = null;
         SelectionChanged?.Invoke(this, EventArgs.Empty);
         RefreshCanvas();
@@ -361,6 +398,26 @@ public sealed class SkiaEditorCanvas : Control
         _freehandPoints.Add(skPt);
         if (ActiveTool == AnnotationTool.Select)
         {
+            var hitCursor = HitTestCursor(skPt);
+            if (hitCursor is not null)
+            {
+                _selectionRect = null;
+                _selectionMask = null;
+                _lastWandSeed = null;
+                _selectedCursorId = hitCursor.Id;
+                _isDraggingCursor = true;
+                _dragStart = skPt;
+                _dragCurrent = skPt;
+                _cursorDragDelta = SKPoint.Empty;
+                e.Pointer.Capture(this);
+                Cursor = new Cursor(StandardCursorType.SizeAll);
+                RebuildPreview();
+                InvalidateVisual();
+                SelectionChanged?.Invoke(this, EventArgs.Empty);
+                return;
+            }
+
+            _selectedCursorId = null;
             _selectionRect = null;
             _selectionMask = null;
             _lastWandSeed = null;
@@ -373,10 +430,23 @@ public sealed class SkiaEditorCanvas : Control
         base.OnPointerMoved(e);
         if (_document is null) return;
 
+        if (_isDraggingCursor)
+        {
+            _dragCurrent = ToImagePoint(e.GetPosition(this));
+            _cursorDragDelta = new SKPoint(_dragCurrent.X - _dragStart.X, _dragCurrent.Y - _dragStart.Y);
+            RebuildPreview();
+            InvalidateVisual();
+            return;
+        }
+
         if (!_isDragging)
         {
             if (IsCropActive)
                 UpdateCropCursor(HitTestCropHandle(e.GetPosition(this)));
+            else if (ActiveTool == AnnotationTool.Select)
+                Cursor = HitTestCursor(ToImagePoint(e.GetPosition(this))) is not null
+                    ? new Cursor(StandardCursorType.SizeAll)
+                    : null;
             return;
         }
 
@@ -419,6 +489,26 @@ public sealed class SkiaEditorCanvas : Control
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         base.OnPointerReleased(e);
+        if (_isDraggingCursor && _document is not null)
+        {
+            _isDraggingCursor = false;
+            e.Pointer.Capture(null);
+            if (_selectedCursorId is { } cursorId &&
+                (MathF.Abs(_cursorDragDelta.X) >= 0.5f || MathF.Abs(_cursorDragDelta.Y) >= 0.5f))
+            {
+                _document.MoveAnnotation(cursorId, _cursorDragDelta.X, _cursorDragDelta.Y);
+                _cursorDragDelta = SKPoint.Empty;
+                RefreshCanvas();
+            }
+            else
+            {
+                _cursorDragDelta = SKPoint.Empty;
+                RebuildPreview();
+                InvalidateVisual();
+            }
+            return;
+        }
+
         if (!_isDragging || _document is null) return;
 
         _isDragging = false;
@@ -663,6 +753,23 @@ public sealed class SkiaEditorCanvas : Control
         context.DrawRectangle(CropHandleFill, CropHandleStroke, rect, 2, 2);
     }
 
+    private CursorAnnotation? FindCursorById(Guid id) =>
+        _document?.Annotations.OfType<CursorAnnotation>().FirstOrDefault(c => c.Id == id);
+
+    private CursorAnnotation? HitTestCursor(SKPoint imagePoint)
+    {
+        if (_document is null) return null;
+        for (int i = _document.Annotations.Count - 1; i >= 0; i--)
+        {
+            if (_document.Annotations[i] is not CursorAnnotation cursor) continue;
+            var bounds = cursor.GetBounds();
+            bounds.Inflate(6f, 6f);
+            if (bounds.Contains(imagePoint))
+                return cursor;
+        }
+        return null;
+    }
+
     private SKPoint ClampPoint(SKPoint p)
     {
         if (_document is null) return p;
@@ -697,10 +804,30 @@ public sealed class SkiaEditorCanvas : Control
         {
             DrawCheckerboard(canvas, w, h);
             canvas.DrawBitmap(_document.BaseBitmap, 0, 0);
+            var baseList = _isDraggingCursor && _selectedCursorId is { } dragId
+                ? _document.Annotations.Select(a => a.Id == dragId ? a.Translate(_cursorDragDelta.X, _cursorDragDelta.Y) : a)
+                : _document.Annotations;
             var list = _inProgressAnnotation is null
-                ? _document.Annotations
-                : _document.Annotations.Concat(new[] { _inProgressAnnotation });
+                ? baseList
+                : baseList.Concat(new[] { _inProgressAnnotation });
             EditorDocument.RenderAnnotations(canvas, _document.BaseBitmap, list);
+
+            if (_selectedCursorId is { } selCursorId && FindCursorById(selCursorId) is { } selCursor)
+            {
+                var movedCursor = _isDraggingCursor
+                    ? (CursorAnnotation)selCursor.Translate(_cursorDragDelta.X, _cursorDragDelta.Y)
+                    : selCursor;
+                var cb = movedCursor.GetBounds();
+                cb.Inflate(4f, 4f);
+                using var cursorBorder = new SKPaint
+                {
+                    Color = new SKColor(56, 189, 248),
+                    StrokeWidth = 1.5f,
+                    Style = SKPaintStyle.Stroke,
+                    PathEffect = SKPathEffect.CreateDash(new[] { 4f, 3f }, 0f)
+                };
+                canvas.DrawRect(cb, cursorBorder);
+            }
 
             if (_selectionRect is { } sel && sel.Width >= 2 && sel.Height >= 2)
             {

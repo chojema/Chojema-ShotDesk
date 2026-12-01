@@ -2,6 +2,19 @@
 
 [English](CHANGELOG.en.md)
 
+## [0.2.5] - 2026-12-01
+
+### 추가됨
+
+- **영역 캡처 커서 포함 옵션 및 비파괴 커서 편집**: 설정 > 캡처 탭과 영역 캡처 상단 안내 바(`C` 단축키)에서 마우스 커서 포함 여부를 켜고 끌 수 있습니다. 커서가 포함된 캡처는 편집기에서 독립 레이어로 올라가므로, 선택 도구로 커서만 드래그해 옮기거나 `Delete` 키·`커서 삭제` 단추로 커서만 지울 수 있습니다(실행 취소 지원).
+- **전 앱 창·구성 요소 자동 선택 및 계층 전환**: macOS(`AXUIElement`, 손쉬운 사용 권한 필요)와 Windows(UI Automation + `EnumChildWindows`) 모두 Z-order 상위 6개 앱 창의 내부 구성 영역(리본·툴바·사이드바·본문·패널 등)과 창 전체를 구분해 자동 선택합니다. 같은 위치에서 `Tab`/`Shift+Tab` 또는 마우스 휠로 세부 요소와 전체 창 계층을 순환 전환할 수 있습니다.
+
+### 수정됨 (Windows)
+
+- Windows UI Automation `CurrentBoundingRectangle`의 잘못된 `double` 구조체를 Win32 `RECT`(`int`)로 수정하고, ShotDesk 자신이나 작업 표시줄을 스캔하던 `GetForegroundWindow` 의존을 제거해 Excel 등 앱 내부 구성 요소가 정상 탐지되도록 수정했습니다.
+
+macOS용 DMG(Apple Silicon·Intel)를 먼저 제공합니다. Windows 바이너리는 Windows 환경에서 빌드·검증 후 추가합니다.
+
 ## [0.2.4] - 2026-12-01
 
 ### 추가됨

@@ -442,6 +442,68 @@ public class EditorDocumentTests
     }
 
     [Fact]
+    public void SmartTargetSelector_ReturnsForegroundHierarchyWithoutBackgroundBleed()
+    {
+        var screen = new PixelRect(0, 0, 1920, 1080);
+        var fgRibbon = new PixelRect(100, 100, 1000, 140);
+        var fgSheet = new PixelRect(100, 240, 1000, 660);
+        var fgWindow = new PixelRect(100, 100, 1000, 800);
+        var bgChild = new PixelRect(120, 120, 300, 100);
+        var bgWindow = new PixelRect(50, 50, 1400, 900);
+
+        var targets = new[] { fgRibbon, fgSheet, fgWindow, default, bgChild, bgWindow, default };
+
+        var ribbonHierarchy = SmartTargetSelector.FindHierarchyAt(targets, 200, 150, screen);
+        Assert.Equal(new[] { fgRibbon, fgWindow }, ribbonHierarchy);
+
+        var sheetHierarchy = SmartTargetSelector.FindHierarchyAt(targets, 300, 400, screen);
+        Assert.Equal(new[] { fgSheet, fgWindow }, sheetHierarchy);
+
+        // Background window area not covered by foreground window still resolves
+        var bgOnly = SmartTargetSelector.FindHierarchyAt(targets, 60, 60, screen);
+        Assert.Equal(new[] { bgWindow }, bgOnly);
+    }
+
+    [Fact]
+    public void CursorAnnotation_MoveRemoveCropAndUndo_WorkNonDestructively()
+    {
+        using var bmp = new SKBitmap(200, 200, SKColorType.Bgra8888, SKAlphaType.Premul);
+        using (var canvas = new SKCanvas(bmp))
+            canvas.Clear(SKColors.White);
+
+        using var doc = new EditorDocument(bmp);
+        var cursor = new CursorAnnotation { Position = new SKPoint(60, 50), Scale = 1f };
+        doc.AddAnnotation(cursor);
+
+        // Move cursor
+        Assert.True(doc.MoveAnnotation(cursor.Id, 25f, 15f));
+        var moved = Assert.IsType<CursorAnnotation>(Assert.Single(doc.Annotations));
+        Assert.Equal(new SKPoint(85, 65), moved.Position);
+
+        // Flattened render draws the dark cursor over the white base image
+        using (var flat = doc.RenderFlattened())
+        {
+            var px = flat.GetPixel(87, 70);
+            Assert.NotEqual(SKColors.White, px);
+        }
+
+        // Remove only the cursor: base image remains completely intact
+        Assert.True(doc.RemoveAnnotation(cursor.Id));
+        Assert.Empty(doc.Annotations);
+        using (var flatAfterDelete = doc.RenderFlattened())
+        {
+            Assert.Equal(SKColors.White, flatAfterDelete.GetPixel(87, 70));
+        }
+
+        // Undo restores the cursor, and Crop shifts its position
+        Assert.True(doc.Undo());
+        Assert.Single(doc.Annotations);
+        Assert.True(doc.Crop(new SKRect(20, 10, 180, 170)));
+        var shifted = Assert.IsType<CursorAnnotation>(Assert.Single(doc.Annotations));
+        Assert.Equal(new SKPoint(65, 55), shifted.Position);
+    }
+
+    [Fact]
     public void AddBorderTornEdgeAndCutout_TransformBitmapAndSupportUndo()
     {
         using var bmp = new SKBitmap(200, 160, SKColorType.Bgra8888, SKAlphaType.Premul);

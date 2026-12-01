@@ -30,6 +30,8 @@ public partial class EditorWindow : Window
     private readonly Button _btnEraseTransparent;
     private readonly Button _btnFillColor;
     private readonly Button _btnSmartFill;
+    private readonly StackPanel _cursorActions;
+    private readonly Button _btnDeleteCursor;
     private readonly StackPanel _cropActions;
     private readonly Button _btnApplyCrop;
     private readonly Button _btnCancelCrop;
@@ -95,6 +97,8 @@ public partial class EditorWindow : Window
         _btnEraseTransparent = this.FindControl<Button>("BtnEraseTransparent")!;
         _btnFillColor = this.FindControl<Button>("BtnFillColor")!;
         _btnSmartFill = this.FindControl<Button>("BtnSmartFill")!;
+        _cursorActions = this.FindControl<StackPanel>("CursorActions")!;
+        _btnDeleteCursor = this.FindControl<Button>("BtnDeleteCursor")!;
         _cropActions = this.FindControl<StackPanel>("CropActions")!;
         _btnApplyCrop = this.FindControl<Button>("BtnApplyCrop")!;
         _btnCancelCrop = this.FindControl<Button>("BtnCancelCrop")!;
@@ -119,6 +123,7 @@ public partial class EditorWindow : Window
         _canvas.DocumentChanged += (_, _) =>
         {
             UpdateCanvasLayout();
+            UpdateCursorActions();
             UpdateStatus();
         };
         _canvas.ZoomChanged += (_, z) =>
@@ -194,6 +199,7 @@ public partial class EditorWindow : Window
         _btnEraseTransparent.Content = L.ActionEraseTransparent;
         _btnFillColor.Content = L.ActionFillColor;
         _btnSmartFill.Content = L.ActionSmartFill;
+        _btnDeleteCursor.Content = L.ActionDeleteCursor;
         _btnApplyCrop.Content = L.ActionApplyCrop;
         _btnCancelCrop.Content = L.ActionCancelCrop;
         _wandToleranceLabel.Text = L.MagicWandToleranceLabel;
@@ -263,8 +269,18 @@ public partial class EditorWindow : Window
     private void UpdateSelectionButtons()
     {
         this.FindControl<StackPanel>("SelectionActions")!.IsVisible = _canvas.HasSelection;
+        UpdateCursorActions();
         if (_canvas.SelectionMask is { IsEmpty: false } mask)
             _statusText.Text = LocalizedStrings.Current.StatusMagicWandSelected(mask.SelectedPixelCount);
+    }
+
+    private void UpdateCursorActions() =>
+        _cursorActions.IsVisible = _canvas.HasCursorAnnotation;
+
+    private void OnDeleteCursorClick(object? sender, RoutedEventArgs e)
+    {
+        if (_canvas.RemoveCursorAnnotation())
+            _statusText.Text = LocalizedStrings.Current.StatusCursorDeleted;
     }
 
     private void UpdateCropUi()
@@ -310,13 +326,23 @@ public partial class EditorWindow : Window
         _toolButtons.Add(btn);
     }
 
-    public async Task<bool> LoadBitmapAsync(SKBitmap bitmap, bool markDirty = true, bool fromHistory = false, string? statusMessage = null)
+    public async Task<bool> LoadBitmapAsync(
+        SKBitmap bitmap,
+        bool markDirty = true,
+        bool fromHistory = false,
+        string? statusMessage = null,
+        IEnumerable<AnnotationItem>? initialAnnotations = null)
     {
         EditorDocument? pending = new EditorDocument(bitmap);
         try
         {
             if (!await ConfirmDocumentChangeAsync()) return false;
 
+            if (initialAnnotations is not null)
+            {
+                foreach (var annotation in initialAnnotations)
+                    pending.AddAnnotation(annotation);
+            }
             if (!fromHistory) AddToHistory(bitmap);
             if (markDirty) pending.MarkDirty();
             SetEmptyState(false);
@@ -467,13 +493,19 @@ public partial class EditorWindow : Window
             e.Handled = true;
             return;
         }
+        if ((e.Key == Key.Delete || e.Key == Key.Back) && _canvas.HasSelectedCursor)
+        {
+            OnDeleteCursorClick(null, new RoutedEventArgs());
+            e.Handled = true;
+            return;
+        }
         if (e.Key == Key.Delete && _canvas.HasSelection)
         {
             _canvas.EraseSelectionToTransparent();
             e.Handled = true;
             return;
         }
-        if (e.Key == Key.Escape && _canvas.HasSelection)
+        if (e.Key == Key.Escape && (_canvas.HasSelection || _canvas.HasSelectedCursor))
         {
             _canvas.ClearSelection();
             e.Handled = true;

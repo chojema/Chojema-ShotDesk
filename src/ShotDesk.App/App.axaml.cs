@@ -7,10 +7,12 @@ using Avalonia.Platform;
 using Avalonia.Threading;
 using ShotDesk.App.Views;
 using ShotDesk.Core.Capture;
+using ShotDesk.Core.Editor;
 using ShotDesk.Core.Localization;
 using ShotDesk.Core.Platform;
 using ShotDesk.Core.Settings;
 using ShotDesk.Platform.MacOS;
+using SkiaSharp;
 #if WINDOWS
 using ShotDesk.Platform.Windows;
 #endif
@@ -265,15 +267,29 @@ public partial class App : Application
             var displays = _captureBackend.GetDisplays();
             var smartTargets = _captureBackend.GetSmartCaptureTargets();
             using var preSnapshot = await _captureBackend.CaptureFullScreenAsync();
-            var overlay = new RegionOverlayWindow(displays, preSnapshot?.Bitmap, smartTargets);
+            var overlay = new RegionOverlayWindow(displays, preSnapshot?.Bitmap, smartTargets, _settings.IncludeCursorInCapture);
             var region = await overlay.SelectRegionAsync();
+            if (_settings.IncludeCursorInCapture != overlay.IncludeCursor)
+            {
+                _settings.IncludeCursorInCapture = overlay.IncludeCursor;
+                _settings.Save();
+            }
             if (region is null || region.Value.IsEmpty)
                 return;
 
             // Brief delay so overlay finishes closing before screen read
             await Task.Delay(60);
             using var result = await _captureBackend.CaptureRegionAsync(region.Value);
-            await HandleCaptureResultAsync(result);
+            CursorAnnotation? cursor = null;
+            if (result is not null && overlay.IncludeCursor && overlay.CursorNormalizedPosition is { } relPos)
+            {
+                cursor = new CursorAnnotation
+                {
+                    Position = new SKPoint(relPos.X * result.Bitmap.Width, relPos.Y * result.Bitmap.Height),
+                    Scale = overlay.CursorScale
+                };
+            }
+            await HandleCaptureResultAsync(result, cursor);
         }
         finally
         {
@@ -392,7 +408,7 @@ public partial class App : Application
         }
     }
 
-    private async Task HandleCaptureResultAsync(CaptureResult? result)
+    private async Task HandleCaptureResultAsync(CaptureResult? result, CursorAnnotation? initialCursor = null)
     {
         if (result is null) return;
 
@@ -403,10 +419,25 @@ public partial class App : Application
         }
 
         if (_settings.CopyToClipboardAfterCapture && _clipboardService is not null)
-            await _clipboardService.CopyImageAsync(result.Bitmap);
+        {
+            if (initialCursor is not null)
+            {
+                using var copy = result.Bitmap.Copy();
+                using (var canvas = new SKCanvas(copy))
+                    EditorDocument.RenderAnnotations(canvas, result.Bitmap, new[] { initialCursor });
+                await _clipboardService.CopyImageAsync(copy);
+            }
+            else
+            {
+                await _clipboardService.CopyImageAsync(result.Bitmap);
+            }
+        }
 
         if (_settings.OpenEditorAfterCapture)
-            await OpenEditor().LoadBitmapAsync(result.DetachBitmap());
+        {
+            var initialAnnotations = initialCursor is null ? null : new AnnotationItem[] { initialCursor };
+            await OpenEditor().LoadBitmapAsync(result.DetachBitmap(), initialAnnotations: initialAnnotations);
+        }
     }
 
     private EditorWindow OpenEditor()

@@ -106,3 +106,18 @@ public sealed record StepAnnotation : AnnotationItem
     public override SKRect GetBounds() =>
         SKRect.Create(Center.X - Radius, Center.Y - Radius, Radius * 2f, Radius * 2f);
 }
+
+public sealed record CursorAnnotation : AnnotationItem
+{
+    public required SKPoint Position { get; init; }
+    public float Scale { get; init; } = 1f;
+
+    public override AnnotationItem Translate(float dx, float dy) =>
+        this with { Position = new SKPoint(Position.X + dx, Position.Y + dy) };
+
+    public override SKRect GetBounds()
+    {
+        float s = Math.Max(0.5f, Scale);
+        return SKRect.Create(Position.X - 2f * s, Position.Y - 2f * s, 18f * s, 25f * s);
+    }
+}

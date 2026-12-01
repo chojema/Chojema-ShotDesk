@@ -35,6 +35,7 @@ public sealed class AppSettings
     public bool LaunchAtStartup { get; set; } = false;
     public bool CaptureWindowRoundedCorners { get; set; } = true;
     public bool CaptureWindowIncludeShadow { get; set; } = false;
+    public bool IncludeCursorInCapture { get; set; } = false;
     public int CaptureDelaySeconds { get; set; } = 0;
     public bool EnableFloatingWidget { get; set; } = false;
     public FloatingWidgetShape WidgetShape { get; set; } = FloatingWidgetShape.Horizontal;

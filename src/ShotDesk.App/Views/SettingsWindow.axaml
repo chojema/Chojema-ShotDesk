@@ -121,6 +121,7 @@
               <StackPanel Spacing="12">
                 <CheckBox Name="RoundedCornersCheck" Foreground="#E2E8F0" />
                 <CheckBox Name="ShadowCheck" Foreground="#E2E8F0" />
+                <CheckBox Name="IncludeCursorCheck" Foreground="#E2E8F0" />
                 <StackPanel Spacing="5" Margin="0,4,0,0">
                   <TextBlock Name="DelayLabel" Foreground="#CBD5E1" FontSize="12" FontWeight="SemiBold" />
                   <ComboBox Name="DelayCombo" HorizontalAlignment="Stretch">

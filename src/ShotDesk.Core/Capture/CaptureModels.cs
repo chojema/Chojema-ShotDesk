@@ -30,6 +30,64 @@ public readonly record struct PixelRect(int X, int Y, int Width, int Height)
         int bottom = Math.Min(bounds.Y + bounds.Height, Y + Height);
         return new PixelRect(left, top, Math.Max(0, right - left), Math.Max(0, bottom - top));
     }
+
+    public bool Contains(int x, int y) =>
+        x >= X && x < X + Width && y >= Y && y < Y + Height;
+
+    public long Area => (long)Width * Height;
+}
+
+public static class SmartTargetSelector
+{
+    /// <summary>
+    /// Returns the nested hierarchy of targets (innermost UI part -> outer panels -> top-level window)
+    /// at (x, y) from a Z-ordered target list, stopping before any background window's child elements.
+    /// </summary>
+    public static IReadOnlyList<PixelRect> FindHierarchyAt(
+        IReadOnlyList<PixelRect> zOrderedTargets,
+        int x,
+        int y,
+        PixelRect clampBounds)
+    {
+        var results = new List<PixelRect>();
+        long lastArea = -1;
+
+        foreach (var raw in zOrderedTargets)
+        {
+            if (raw.IsEmpty)
+            {
+                if (results.Count > 0)
+                    break;
+                continue;
+            }
+
+            if (!raw.Contains(x, y))
+                continue;
+
+            var clamped = raw.ClampTo(clampBounds);
+            if (clamped.IsEmpty)
+                continue;
+
+            long area = clamped.Area;
+            if (results.Count == 0)
+            {
+                results.Add(clamped);
+                lastArea = area;
+                continue;
+            }
+
+            if (area < lastArea)
+                break;
+
+            if (clamped != results[^1])
+            {
+                results.Add(clamped);
+                lastArea = area;
+            }
+        }
+
+        return results;
+    }
 }
 
 public sealed record DisplayInfo(

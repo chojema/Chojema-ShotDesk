@@ -40,7 +40,7 @@ public sealed class WindowsScreenCaptureBackend : IScreenCaptureBackend
     public IReadOnlyList<PixelRect> GetSmartCaptureTargets()
     {
         var targets = new List<PixelRect>();
-        var windowRects = new List<(IntPtr Hwnd, PixelRect Rect)>();
+        var windowRects = new List<(IntPtr Hwnd, PixelRect Rect, bool IsShell)>();
         uint currentPid = (uint)Environment.ProcessId;
 
         EnumWindows((hwnd, _) =>
@@ -55,6 +55,12 @@ public sealed class WindowsScreenCaptureBackend : IScreenCaptureBackend
             if (DwmGetWindowAttributeInt(hwnd, DWMWA_CLOAKED, out int cloaked, sizeof(int)) == 0 && cloaked != 0)
                 return true;
 
+            string className = GetWindowClassName(hwnd);
+            if (className is "Progman" or "WorkerW" or "Windows.UI.Core.CoreWindow")
+                return true;
+
+            bool isShell = className is "Shell_TrayWnd" or "Shell_SecondaryTrayWnd";
+
             RECT rect;
             if (DwmGetWindowAttribute(hwnd, DWMWA_EXTENDED_FRAME_BOUNDS, out rect, Marshal.SizeOf<RECT>()) != 0)
             {
@@ -64,85 +70,129 @@ public sealed class WindowsScreenCaptureBackend : IScreenCaptureBackend
 
             var bounds = new PixelRect(rect.Left, rect.Top, rect.Right - rect.Left, rect.Bottom - rect.Top);
             if (bounds.Width >= 24 && bounds.Height >= 24)
-                windowRects.Add((hwnd, bounds));
+                windowRects.Add((hwnd, bounds, isShell));
 
             return true;
         }, IntPtr.Zero);
 
-        // Collect child UI elements for the top foreground window (fast shallow scan)
-        if (windowRects.Count > 0)
+        // Preserve Z-order: for each top-level window front-to-back, emit its internal UI regions
+        // (smallest first) immediately followed by the full window bounds so background windows
+        // never bleed through foreground windows.
+        IUIAutomation? uia = TryCreateUia();
+        int scannedAppWindows = 0;
+
+        foreach (var (hwnd, wRect, isShell) in windowRects)
         {
-            var topHwnd = GetForegroundWindow();
-            if (topHwnd == IntPtr.Zero)
-                topHwnd = windowRects[0].Hwnd;
-
-            var childElements = new List<PixelRect>();
-            EnumChildWindows(topHwnd, (childHwnd, _) =>
+            if (!isShell && scannedAppWindows < 6)
             {
-                if (!IsWindowVisible(childHwnd)) return true;
-                if (GetWindowRect(childHwnd, out RECT cr))
+                scannedAppWindows++;
+                var childElements = new List<PixelRect>();
+
+                EnumChildWindows(hwnd, (childHwnd, _) =>
                 {
-                    var cb = new PixelRect(cr.Left, cr.Top, cr.Right - cr.Left, cr.Bottom - cr.Top);
-                    if (cb.Width >= 16 && cb.Height >= 16)
-                        childElements.Add(cb);
-                }
-                return childElements.Count < 80;
-            }, IntPtr.Zero);
+                    if (!IsWindowVisible(childHwnd)) return true;
+                    if (GetWindowRect(childHwnd, out RECT cr))
+                    {
+                        var cb = new PixelRect(cr.Left, cr.Top, cr.Right - cr.Left, cr.Bottom - cr.Top).ClampTo(wRect);
+                        if (cb.Width >= 24 && cb.Height >= 20)
+                            childElements.Add(cb);
+                    }
+                    return childElements.Count < 120;
+                }, IntPtr.Zero);
 
-            CollectUiaElements(topHwnd, childElements, maxCount: 80);
+                if (uia is not null)
+                    CollectUiaElements(uia, hwnd, wRect, childElements, maxCount: 160, maxDepth: 4);
 
-            // Order smallest UI elements first so inner controls highlight before outer window
-            targets.AddRange(childElements
-                .Distinct()
-                .OrderBy(r => (long)r.Width * r.Height));
-        }
+                targets.AddRange(childElements
+                    .Where(r => Math.Abs(r.Width - wRect.Width) > 6 || Math.Abs(r.Height - wRect.Height) > 6)
+                    .Distinct()
+                    .OrderBy(r => (long)r.Width * r.Height));
+            }
 
-        // Append full windows in Z-order
-        foreach (var (_, wRect) in windowRects)
             targets.Add(wRect);
+            targets.Add(default);
+        }
 
         return targets;
     }
 
-    private static void CollectUiaElements(IntPtr hwnd, List<PixelRect> output, int maxCount)
+    private static IUIAutomation? TryCreateUia()
     {
         try
         {
             var uiaType = Type.GetTypeFromCLSID(new Guid("FF48DBA4-60EF-4201-AA87-54103EEF594E"));
-            if (uiaType is null) return;
-            var uia = Activator.CreateInstance(uiaType) as IUIAutomation;
-            if (uia is null) return;
+            return uiaType is null ? null : Activator.CreateInstance(uiaType) as IUIAutomation;
+        }
+        catch
+        {
+            return null;
+        }
+    }
 
+    private static void CollectUiaElements(
+        IUIAutomation uia,
+        IntPtr hwnd,
+        PixelRect windowBounds,
+        List<PixelRect> output,
+        int maxCount,
+        int maxDepth)
+    {
+        try
+        {
             var root = uia.ElementFromHandle(hwnd);
             if (root is null) return;
 
             var cond = uia.ControlViewCondition;
-            var children = root.FindAll(TreeScope.TreeScope_Children, cond);
-            if (children is null) return;
+            var queue = new Queue<(IUIAutomationElement Element, int Depth)>();
+            queue.Enqueue((root, 0));
 
-            int count = Math.Min(children.Length, 40);
-            for (int i = 0; i < count && output.Count < maxCount; i++)
+            while (queue.Count > 0 && output.Count < maxCount)
             {
-                var el = children.GetElement(i);
-                if (el is null) continue;
-                var r = el.CurrentBoundingRectangle;
-                int w = (int)Math.Round(r.right - r.left);
-                int h = (int)Math.Round(r.bottom - r.top);
-                if (w >= 16 && h >= 16)
-                    output.Add(new PixelRect((int)Math.Round(r.left), (int)Math.Round(r.top), w, h));
+                var (current, depth) = queue.Dequeue();
+                if (depth >= maxDepth) continue;
 
-                var grand = el.FindAll(TreeScope.TreeScope_Children, cond);
-                if (grand is null) continue;
-                int gc = Math.Min(grand.Length, 15);
-                for (int j = 0; j < gc && output.Count < maxCount; j++)
+                IUIAutomationElementArray? children;
+                try
                 {
-                    var gel = grand.GetElement(j);
-                    if (gel is null) continue;
-                    var gr = gel.CurrentBoundingRectangle;
-                    int gw = (int)Math.Round(gr.right - gr.left);
-                    int gh = (int)Math.Round(gr.bottom - gr.top);
-                    if (gw >= 16 && gh >= 16)
-                        output.Add(new PixelRect((int)Math.Round(gr.left), (int)Math.Round(gr.top), gw, gh));
+                    children = current.FindAll(TreeScope.TreeScope_Children, cond);
+                }
+                catch
+                {
+                    continue;
+                }
+
+                if (children is null) continue;
+
+                int limit = depth switch
+                {
+                    0 => 40,
+                    1 => 30,
+                    2 => 20,
+                    _ => 12
+                };
+                int count = Math.Min(children.Length, limit);
+                for (int i = 0; i < count && output.Count < maxCount; i++)
+                {
+                    IUIAutomationElement? el;
+                    try
+                    {
+                        el = children.GetElement(i);
+                        if (el is null || el.CurrentIsOffscreen != 0)
+                            continue;
+
+                        var r = el.CurrentBoundingRectangle;
+                        var rect = new PixelRect(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top).ClampTo(windowBounds);
+                        if (rect.Width >= 24 && rect.Height >= 20)
+                        {
+                            output.Add(rect);
+                            if (depth + 1 < maxDepth && rect.Width >= 60 && rect.Height >= 40)
+                                queue.Enqueue((el, depth + 1));
+                        }
+                    }
+                    catch
+                    {
+                        // Skip transient or inaccessible COM elements
+                    }
                 }
             }
         }
@@ -150,6 +200,13 @@ public sealed class WindowsScreenCaptureBackend : IScreenCaptureBackend
         {
             // Graceful fallback to HWND/DWM window list if UIA is unavailable
         }
+    }
+
+    private static string GetWindowClassName(IntPtr hwnd)
+    {
+        var buffer = new char[128];
+        int len = GetClassName(hwnd, buffer, buffer.Length);
+        return len > 0 ? new string(buffer, 0, len) : string.Empty;
     }
 
     public Task<CaptureResult?> CaptureFullScreenAsync(CancellationToken ct = default)
@@ -345,9 +402,6 @@ public sealed class WindowsScreenCaptureBackend : IScreenCaptureBackend
         TreeScope_Children = 2
     }
 
-    [StructLayout(LayoutKind.Sequential)]
-    private struct TagRect { public double left, top, right, bottom; }
-
     [ComImport, Guid("30CBE57D-D9D0-452A-AB13-7AC5AC4825EE"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     private interface IUIAutomation
     {
@@ -412,7 +466,7 @@ public sealed class WindowsScreenCaptureBackend : IScreenCaptureBackend
         string CurrentFrameworkId { get; }
         int CurrentIsRequiredForForm { get; }
         string CurrentItemStatus { get; }
-        TagRect CurrentBoundingRectangle { get; }
+        RECT CurrentBoundingRectangle { get; }
     }
 
     [ComImport, Guid("14314595-B4BC-4055-95F2-58F2E42C9855"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -465,6 +519,7 @@ public sealed class WindowsScreenCaptureBackend : IScreenCaptureBackend
     [DllImport("user32.dll")] private static extern bool EnumChildWindows(IntPtr hWndParent, EnumWindowsProc lpEnumFunc, IntPtr lParam);
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr hWnd);
     [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr hWnd);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr hWnd, [Out] char[] lpClassName, int nMaxCount);
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
     [DllImport("user32.dll")] private static extern bool IsZoomed(IntPtr hWnd);
     [DllImport("user32.dll")] private static extern uint GetDpiForWindow(IntPtr hwnd);

@@ -99,6 +99,31 @@ public sealed class EditorDocument : IDisposable
         ClearStack(_redoStack);
     }
 
+    public bool MoveAnnotation(Guid id, float dx, float dy)
+    {
+        ThrowIfDisposed();
+        if (MathF.Abs(dx) < 0.01f && MathF.Abs(dy) < 0.01f) return false;
+        int idx = _annotations.FindIndex(a => a.Id == id);
+        if (idx < 0) return false;
+
+        PushUndo(includeBitmap: false);
+        _annotations[idx] = _annotations[idx].Translate(dx, dy);
+        ClearStack(_redoStack);
+        return true;
+    }
+
+    public bool RemoveAnnotation(Guid id)
+    {
+        ThrowIfDisposed();
+        int idx = _annotations.FindIndex(a => a.Id == id);
+        if (idx < 0) return false;
+
+        PushUndo(includeBitmap: false);
+        _annotations.RemoveAt(idx);
+        ClearStack(_redoStack);
+        return true;
+    }
+
     public void RemoveLastAnnotation()
     {
         ThrowIfDisposed();
@@ -541,8 +566,58 @@ public sealed class EditorDocument : IDisposable
                 case StepAnnotation step:
                     DrawStepBadge(canvas, step);
                     break;
+                case CursorAnnotation cursor:
+                    DrawCursor(canvas, cursor);
+                    break;
             }
         }
+    }
+
+    private static void DrawCursor(SKCanvas canvas, CursorAnnotation cursor)
+    {
+        float s = Math.Max(0.5f, cursor.Scale);
+        float x = cursor.Position.X;
+        float y = cursor.Position.Y;
+
+        using var path = new SKPath();
+        path.MoveTo(x, y);
+        path.LineTo(x, y + 18.5f * s);
+        path.LineTo(x + 4.4f * s, y + 14.4f * s);
+        path.LineTo(x + 7.6f * s, y + 21.4f * s);
+        path.LineTo(x + 10.3f * s, y + 20.1f * s);
+        path.LineTo(x + 7.1f * s, y + 13.2f * s);
+        path.LineTo(x + 13.0f * s, y + 13.2f * s);
+        path.Close();
+
+        using var shadow = new SKPaint
+        {
+            Color = new SKColor(0, 0, 0, 95),
+            Style = SKPaintStyle.Fill,
+            IsAntialias = true,
+            MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 1.8f * s)
+        };
+        canvas.Save();
+        canvas.Translate(1.2f * s, 1.8f * s);
+        canvas.DrawPath(path, shadow);
+        canvas.Restore();
+
+        using var outline = new SKPaint
+        {
+            Color = SKColors.White,
+            Style = SKPaintStyle.Stroke,
+            StrokeWidth = 2.6f * s,
+            StrokeJoin = SKStrokeJoin.Round,
+            IsAntialias = true
+        };
+        using var fill = new SKPaint
+        {
+            Color = new SKColor(15, 23, 42),
+            Style = SKPaintStyle.Fill,
+            IsAntialias = true
+        };
+
+        canvas.DrawPath(path, outline);
+        canvas.DrawPath(path, fill);
     }
 
     private static void DrawLineOrArrow(SKCanvas canvas, LineAnnotation line)

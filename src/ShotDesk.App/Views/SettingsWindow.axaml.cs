@@ -24,6 +24,7 @@ public partial class SettingsWindow : Window
     private readonly CheckBox _startupCheck;
     private readonly CheckBox _roundedCheck;
     private readonly CheckBox _shadowCheck;
+    private readonly CheckBox _includeCursorCheck;
     private readonly ComboBox _delayCombo;
     private readonly CheckBox _widgetCheck;
     private readonly ComboBox _widgetShapeCombo;
@@ -88,6 +89,7 @@ public partial class SettingsWindow : Window
         _startupCheck = this.FindControl<CheckBox>("StartupCheck")!;
         _roundedCheck = this.FindControl<CheckBox>("RoundedCornersCheck")!;
         _shadowCheck = this.FindControl<CheckBox>("ShadowCheck")!;
+        _includeCursorCheck = this.FindControl<CheckBox>("IncludeCursorCheck")!;
         _delayCombo = this.FindControl<ComboBox>("DelayCombo")!;
         this.FindControl<TextBlock>("DelayLabel")!.Text = L.TrayCaptureDelay;
         if (_delayCombo.Items[0] is ComboBoxItem d0) d0.Content = L.DelayNone;
@@ -117,6 +119,7 @@ public partial class SettingsWindow : Window
         _startupCheck.Content = ko ? "시스템 로그인 시 자동 시작" : "Launch automatically at login";
         _roundedCheck.Content = ko ? "활성 창 둥근 모서리 투명 처리" : "Mask rounded active window corners";
         _shadowCheck.Content = ko ? "활성 창 그림자 포함" : "Include window shadow";
+        _includeCursorCheck.Content = L.SettingIncludeCursor;
         _widgetCheck.Content = ko ? "플로팅 캡처 위젯 표시" : "Show floating capture widget";
         _widgetTopmostCheck.Content = ko ? "플로팅 위젯을 항상 위에 표시" : "Keep floating widget always on top";
         _fullscreenHideCheck.Content = ko ? "전체 화면 앱 실행 시 위젯 자동 숨김" : "Auto-hide widget in fullscreen apps";
@@ -158,6 +161,7 @@ public partial class SettingsWindow : Window
         _startupCheck.IsChecked = _settings.LaunchAtStartup;
         _roundedCheck.IsChecked = _settings.CaptureWindowRoundedCorners;
         _shadowCheck.IsChecked = _settings.CaptureWindowIncludeShadow;
+        _includeCursorCheck.IsChecked = _settings.IncludeCursorInCapture;
         _delayCombo.SelectedIndex = _settings.CaptureDelaySeconds switch
         {
             3 => 1,
@@ -250,6 +254,7 @@ public partial class SettingsWindow : Window
         _settings.LaunchAtStartup = _startupCheck.IsChecked == true;
         _settings.CaptureWindowRoundedCorners = _roundedCheck.IsChecked == true;
         _settings.CaptureWindowIncludeShadow = _shadowCheck.IsChecked == true;
+        _settings.IncludeCursorInCapture = _includeCursorCheck.IsChecked == true;
         _settings.CaptureDelaySeconds = _delayCombo.SelectedIndex switch
         {
             1 => 3,

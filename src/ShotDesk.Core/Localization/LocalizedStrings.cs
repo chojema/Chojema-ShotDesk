@@ -79,6 +79,10 @@ public sealed class LocalizedStrings
     public string ActionSmartFill => IsKorean ? "스마트 채우기" : "Smart Fill";
     public string ActionApplyCrop => IsKorean ? "자르기 적용" : "Apply Crop";
     public string ActionCancelCrop => IsKorean ? "취소" : "Cancel";
+    public string ActionDeleteCursor => IsKorean ? "커서 삭제" : "Delete Cursor";
+    public string OverlayIncludeCursor => IsKorean ? "커서 포함" : "Include Cursor";
+    public string SettingIncludeCursor => IsKorean ? "영역 캡처에 마우스 커서 포함 (편집기에서 이동·삭제 가능)" : "Include mouse cursor in region capture (movable & removable)";
+    public string StatusCursorDeleted => IsKorean ? "커서를 삭제했습니다." : "Cursor removed.";
     public string ActionAutoTrim => IsKorean ? "자동 트림" : "Auto Trim";
     public string ActionBeautify => IsKorean ? "카드 배경" : "Beautify";
     public string ActionResize => IsKorean ? "크기 조절" : "Resize";
@@ -136,8 +140,8 @@ public sealed class LocalizedStrings
     public string StatusSaveFailed => IsKorean ? "저장하지 못했습니다." : "Could not save the image.";
     public string StatusPartialScrollCapture => IsKorean ? "스크롤 캡처가 일부만 완료되었습니다. 확인 후 복사하거나 저장하세요." : "Partial scrolling capture. Review it before copying or saving.";
     public string OverlayHint => IsKorean
-        ? "창·요소를 클릭해 바로 캡처하거나 드래그하여 영역을 선택하세요 (ESC: 취소)"
-        : "Click a highlighted window/element or drag to select region (ESC: Cancel)";
+        ? "창·구성 요소를 클릭해 캡처하거나 드래그하세요 (Tab/휠: 영역 전환, ESC: 취소)"
+        : "Click a highlighted window/part or drag to select (Tab/Wheel: cycle region, ESC: Cancel)";
     public string TextPromptTitle => IsKorean ? "텍스트 입력" : "Enter Text";
     public string TextPromptOk => IsKorean ? "확인" : "OK";
     public string TextPromptCancel => IsKorean ? "취소" : "Cancel";

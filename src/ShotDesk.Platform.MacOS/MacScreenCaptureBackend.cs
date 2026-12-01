@@ -47,16 +47,18 @@ public sealed class MacScreenCaptureBackend : IScreenCaptureBackend
         if (!OperatingSystem.IsMacOS())
             return Array.Empty<PixelRect>();
 
-        var targets = new List<PixelRect>();
+        var windows = new List<(int Pid, PixelRect Bounds)>();
         IntPtr windowList = CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly | kCGWindowListExcludeDesktopElements, 0);
         if (windowList == IntPtr.Zero)
-            return targets;
+            return Array.Empty<PixelRect>();
 
+        int currentPid = Environment.ProcessId;
         try
         {
             long count = CFArrayGetCount(windowList);
             IntPtr keyBounds = CFStringCreateWithCString(IntPtr.Zero, "kCGWindowBounds", kCFStringEncodingUTF8);
             IntPtr keyLayer = CFStringCreateWithCString(IntPtr.Zero, "kCGWindowLayer", kCFStringEncodingUTF8);
+            IntPtr keyOwnerPid = CFStringCreateWithCString(IntPtr.Zero, "kCGWindowOwnerPID", kCFStringEncodingUTF8);
 
             try
             {
@@ -72,12 +74,22 @@ public sealed class MacScreenCaptureBackend : IScreenCaptureBackend
                             continue;
                     }
 
+                    int pid = 0;
+                    if (keyOwnerPid != IntPtr.Zero)
+                    {
+                        IntPtr pidNum = CFDictionaryGetValue(dict, keyOwnerPid);
+                        if (pidNum != IntPtr.Zero)
+                            CFNumberGetValue(pidNum, kCFNumberIntType, out pid);
+                    }
+                    if (pid == currentPid)
+                        continue;
+
                     IntPtr boundsDict = keyBounds != IntPtr.Zero ? CFDictionaryGetValue(dict, keyBounds) : IntPtr.Zero;
                     if (boundsDict != IntPtr.Zero && CGRectMakeWithDictionaryRepresentation(boundsDict, out CGRect rect))
                     {
-                        var r = new PixelRect((int)rect.X, (int)rect.Y, (int)rect.Width, (int)rect.Height);
+                        var r = new PixelRect((int)Math.Round(rect.X), (int)Math.Round(rect.Y), (int)Math.Round(rect.Width), (int)Math.Round(rect.Height));
                         if (r.Width >= 24 && r.Height >= 24)
-                            targets.Add(r);
+                            windows.Add((pid, r));
                     }
                 }
             }
@@ -85,6 +97,7 @@ public sealed class MacScreenCaptureBackend : IScreenCaptureBackend
             {
                 if (keyBounds != IntPtr.Zero) CFRelease(keyBounds);
                 if (keyLayer != IntPtr.Zero) CFRelease(keyLayer);
+                if (keyOwnerPid != IntPtr.Zero) CFRelease(keyOwnerPid);
             }
         }
         finally
@@ -92,7 +105,186 @@ public sealed class MacScreenCaptureBackend : IScreenCaptureBackend
             CFRelease(windowList);
         }
 
+        bool axTrusted = false;
+        try { axTrusted = AXIsProcessTrusted(); } catch { }
+
+        var targets = new List<PixelRect>();
+        int scannedWindows = 0;
+        foreach (var (pid, wRect) in windows)
+        {
+            if (axTrusted && pid > 0 && scannedWindows < 6)
+            {
+                scannedWindows++;
+                var childElements = new List<PixelRect>();
+                CollectAxWindowElements(pid, wRect, childElements, maxCount: 140, maxDepth: 4);
+
+                targets.AddRange(childElements
+                    .Where(r => Math.Abs(r.Width - wRect.Width) > 6 || Math.Abs(r.Height - wRect.Height) > 6)
+                    .Distinct()
+                    .OrderBy(r => (long)r.Width * r.Height));
+            }
+
+            targets.Add(wRect);
+            targets.Add(default);
+        }
+
         return targets;
+    }
+
+    private static void CollectAxWindowElements(int pid, PixelRect windowBounds, List<PixelRect> output, int maxCount, int maxDepth)
+    {
+        IntPtr app = AXUIElementCreateApplication(pid);
+        if (app == IntPtr.Zero) return;
+
+        IntPtr attrWindows = CFStringCreateWithCString(IntPtr.Zero, "AXWindows", kCFStringEncodingUTF8);
+        IntPtr attrChildren = CFStringCreateWithCString(IntPtr.Zero, "AXChildren", kCFStringEncodingUTF8);
+        IntPtr attrPosition = CFStringCreateWithCString(IntPtr.Zero, "AXPosition", kCFStringEncodingUTF8);
+        IntPtr attrSize = CFStringCreateWithCString(IntPtr.Zero, "AXSize", kCFStringEncodingUTF8);
+
+        try
+        {
+            if (AXUIElementCopyAttributeValue(app, attrWindows, out IntPtr axWindows) != 0 || axWindows == IntPtr.Zero)
+                return;
+
+            IntPtr matchedWindow = IntPtr.Zero;
+            int bestDiff = int.MaxValue;
+
+            try
+            {
+                long winCount = CFArrayGetCount(axWindows);
+                for (long i = 0; i < winCount; i++)
+                {
+                    IntPtr win = CFArrayGetValueAtIndex(axWindows, i);
+                    if (win == IntPtr.Zero) continue;
+                    if (!TryGetAxRect(win, attrPosition, attrSize, out PixelRect axRect)) continue;
+
+                    int diff = Math.Abs(axRect.X - windowBounds.X) + Math.Abs(axRect.Y - windowBounds.Y)
+                             + Math.Abs(axRect.Width - windowBounds.Width) + Math.Abs(axRect.Height - windowBounds.Height);
+                    if (diff < bestDiff)
+                    {
+                        bestDiff = diff;
+                        matchedWindow = win;
+                    }
+                }
+
+                if (matchedWindow == IntPtr.Zero || bestDiff > 80)
+                    return;
+
+                // BFS over AXChildren up to maxDepth to capture toolbars, ribbons, sidebars, content panes, etc.
+                var queue = new Queue<(IntPtr Element, int Depth, bool Owned)>();
+                queue.Enqueue((matchedWindow, 0, false));
+
+                while (queue.Count > 0 && output.Count < maxCount)
+                {
+                    var (current, depth, owned) = queue.Dequeue();
+                    try
+                    {
+                        if (depth >= maxDepth) continue;
+                        if (AXUIElementCopyAttributeValue(current, attrChildren, out IntPtr childrenArr) != 0 || childrenArr == IntPtr.Zero)
+                            continue;
+
+                        try
+                        {
+                            long childCount = CFArrayGetCount(childrenArr);
+                            int limit = depth switch
+                            {
+                                0 => 40,
+                                1 => 30,
+                                2 => 20,
+                                _ => 12
+                            };
+                            long take = Math.Min(childCount, limit);
+
+                            for (long i = 0; i < take && output.Count < maxCount; i++)
+                            {
+                                IntPtr child = CFArrayGetValueAtIndex(childrenArr, i);
+                                if (child == IntPtr.Zero) continue;
+                                if (!TryGetAxRect(child, attrPosition, attrSize, out PixelRect rawRect)) continue;
+
+                                var rect = rawRect.ClampTo(windowBounds);
+                                if (rect.Width >= 24 && rect.Height >= 20)
+                                {
+                                    output.Add(rect);
+                                    if (depth + 1 < maxDepth && rect.Width >= 60 && rect.Height >= 40)
+                                    {
+                                        CFRetain(child);
+                                        queue.Enqueue((child, depth + 1, true));
+                                    }
+                                }
+                            }
+                        }
+                        finally
+                        {
+                            CFRelease(childrenArr);
+                        }
+                    }
+                    finally
+                    {
+                        if (owned) CFRelease(current);
+                    }
+                }
+
+                while (queue.Count > 0)
+                {
+                    var (leftover, _, owned) = queue.Dequeue();
+                    if (owned) CFRelease(leftover);
+                }
+            }
+            finally
+            {
+                CFRelease(axWindows);
+            }
+        }
+        catch
+        {
+            // Graceful fallback to window-level bounds if AX inspection fails
+        }
+        finally
+        {
+            if (attrWindows != IntPtr.Zero) CFRelease(attrWindows);
+            if (attrChildren != IntPtr.Zero) CFRelease(attrChildren);
+            if (attrPosition != IntPtr.Zero) CFRelease(attrPosition);
+            if (attrSize != IntPtr.Zero) CFRelease(attrSize);
+            CFRelease(app);
+        }
+    }
+
+    private static bool TryGetAxRect(IntPtr element, IntPtr attrPosition, IntPtr attrSize, out PixelRect rect)
+    {
+        rect = default;
+        if (AXUIElementCopyAttributeValue(element, attrPosition, out IntPtr posVal) != 0 || posVal == IntPtr.Zero)
+            return false;
+
+        try
+        {
+            if (AXUIElementCopyAttributeValue(element, attrSize, out IntPtr sizeVal) != 0 || sizeVal == IntPtr.Zero)
+                return false;
+
+            try
+            {
+                if (!AXValueGetValue(posVal, kAXValueTypeCGPoint, out CGPoint pt) ||
+                    !AXValueGetValue(sizeVal, kAXValueTypeCGSize, out CGSize sz))
+                    return false;
+
+                if (double.IsNaN(pt.X) || double.IsNaN(pt.Y) || double.IsNaN(sz.Width) || double.IsNaN(sz.Height))
+                    return false;
+
+                rect = new PixelRect(
+                    (int)Math.Round(pt.X),
+                    (int)Math.Round(pt.Y),
+                    (int)Math.Round(sz.Width),
+                    (int)Math.Round(sz.Height));
+                return rect.Width > 0 && rect.Height > 0;
+            }
+            finally
+            {
+                CFRelease(sizeVal);
+            }
+        }
+        finally
+        {
+            CFRelease(posVal);
+        }
     }
 
     private static bool _accessRequested;
@@ -192,6 +384,18 @@ public sealed class MacScreenCaptureBackend : IScreenCaptureBackend
     }
 
     [StructLayout(LayoutKind.Sequential)]
+    private struct CGPoint
+    {
+        public double X, Y;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct CGSize
+    {
+        public double Width, Height;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
     private struct CGRect
     {
         public double X, Y, Width, Height;
@@ -201,6 +405,26 @@ public sealed class MacScreenCaptureBackend : IScreenCaptureBackend
     private const uint kCGWindowListExcludeDesktopElements = 16;
     private const uint kCFStringEncodingUTF8 = 0x08000100;
     private const int kCFNumberIntType = 9;
+    private const int kAXValueTypeCGPoint = 1;
+    private const int kAXValueTypeCGSize = 2;
+
+    [DllImport("/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices")]
+    [return: MarshalAs(UnmanagedType.I1)]
+    private static extern bool AXIsProcessTrusted();
+
+    [DllImport("/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices")]
+    private static extern IntPtr AXUIElementCreateApplication(int pid);
+
+    [DllImport("/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices")]
+    private static extern int AXUIElementCopyAttributeValue(IntPtr element, IntPtr attribute, out IntPtr value);
+
+    [DllImport("/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices")]
+    [return: MarshalAs(UnmanagedType.I1)]
+    private static extern bool AXValueGetValue(IntPtr value, int type, out CGPoint point);
+
+    [DllImport("/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices")]
+    [return: MarshalAs(UnmanagedType.I1)]
+    private static extern bool AXValueGetValue(IntPtr value, int type, out CGSize size);
 
     [DllImport("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")]
     [return: MarshalAs(UnmanagedType.I1)]
@@ -239,6 +463,9 @@ public sealed class MacScreenCaptureBackend : IScreenCaptureBackend
 
     [DllImport("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation")]
     private static extern bool CFNumberGetValue(IntPtr number, int theType, out int valuePtr);
+
+    [DllImport("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation")]
+    private static extern IntPtr CFRetain(IntPtr cf);
 
     [DllImport("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation")]
     private static extern void CFRelease(IntPtr cf);

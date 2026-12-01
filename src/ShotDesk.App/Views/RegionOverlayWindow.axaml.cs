@@ -30,22 +30,33 @@ public partial class RegionOverlayWindow : Window
     private Border? _loupePanel;
     private Image? _loupeImage;
     private TextBlock? _loupeInfo;
+    private Border? _hintBanner;
+    private CheckBox? _includeCursorCheck;
     private PixelRect? _hoveredTarget;
+    private IReadOnlyList<PixelRect> _hoveredHierarchy = Array.Empty<PixelRect>();
+    private int _hoveredHierarchyIndex;
+    private Point _lastCursor;
     private Point _startPoint;
     private bool _isSelecting;
 
-    public RegionOverlayWindow() : this(Array.Empty<DisplayInfo>(), null, null)
+    public bool IncludeCursor { get; private set; }
+    public SKPoint? CursorNormalizedPosition { get; private set; }
+    public float CursorScale => (float)(DesktopScaling > 0 ? DesktopScaling : _scale);
+
+    public RegionOverlayWindow() : this(Array.Empty<DisplayInfo>(), null, null, false)
     {
     }
 
     public RegionOverlayWindow(
         IReadOnlyList<DisplayInfo> displays,
         SKBitmap? snapshot = null,
-        IReadOnlyList<PixelRect>? smartTargets = null)
+        IReadOnlyList<PixelRect>? smartTargets = null,
+        bool includeCursor = false)
     {
         InitializeComponent();
         _snapshot = snapshot;
         _smartTargets = smartTargets ?? Array.Empty<PixelRect>();
+        IncludeCursor = includeCursor;
 
         if (displays.Count > 0)
         {
@@ -77,10 +88,19 @@ public partial class RegionOverlayWindow : Window
         _loupeImage = this.FindControl<Image>("LoupeImage");
         _loupeInfo = this.FindControl<TextBlock>("LoupeInfo");
         _dimMask = this.FindControl<Avalonia.Controls.Shapes.Path>("DimMask");
+        _hintBanner = this.FindControl<Border>("HintBanner");
+        _includeCursorCheck = this.FindControl<CheckBox>("IncludeCursorCheck");
         UpdateDimMask(null);
         var hintText = this.FindControl<TextBlock>("HintText");
         if (hintText is not null)
             hintText.Text = LocalizedStrings.Current.OverlayHint;
+        if (_includeCursorCheck is not null)
+        {
+            _includeCursorCheck.Content = LocalizedStrings.Current.OverlayIncludeCursor;
+            _includeCursorCheck.IsChecked = IncludeCursor;
+            _includeCursorCheck.IsCheckedChanged += (_, _) =>
+                IncludeCursor = _includeCursorCheck.IsChecked == true;
+        }
     }
 
     // macOS display bounds, window bounds and screencapture -R all use points, which equal Avalonia DIPs.
@@ -116,13 +136,39 @@ public partial class RegionOverlayWindow : Window
         {
             _tcs.TrySetResult(null);
             Close();
+            return;
         }
+        if (e.Key == Key.Tab && !_isSelecting && _hoveredHierarchy.Count > 1)
+        {
+            int delta = e.KeyModifiers.HasFlag(KeyModifiers.Shift) ? -1 : 1;
+            CycleHoveredHierarchy(delta);
+            e.Handled = true;
+            return;
+        }
+        if (e.Key == Key.C && !_isSelecting && _includeCursorCheck is not null)
+        {
+            _includeCursorCheck.IsChecked = !(_includeCursorCheck.IsChecked == true);
+            e.Handled = true;
+        }
+    }
+
+    protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
+    {
+        base.OnPointerWheelChanged(e);
+        if (_isSelecting || _hoveredHierarchy.Count <= 1 || Math.Abs(e.Delta.Y) < 0.001)
+            return;
+
+        int delta = e.Delta.Y < 0 ? 1 : -1;
+        CycleHoveredHierarchy(delta);
+        e.Handled = true;
     }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
         if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+            return;
+        if (IsInsideHintBanner(e.Source))
             return;
 
         _isSelecting = true;
@@ -148,6 +194,7 @@ public partial class RegionOverlayWindow : Window
 
     private void UpdateSmartHover(Point cursor)
     {
+        _lastCursor = cursor;
         if (_smartTargetBox is null || _sizeBadge is null || _sizeText is null || _smartTargets.Count == 0)
             return;
 
@@ -156,25 +203,43 @@ public partial class RegionOverlayWindow : Window
         int sx = origin.X + (int)Math.Round(cursor.X * renderScale);
         int sy = origin.Y + (int)Math.Round(cursor.Y * renderScale);
 
-        PixelRect? hit = null;
-        foreach (var t in _smartTargets)
-        {
-            if (sx >= t.X && sx < t.X + t.Width && sy >= t.Y && sy < t.Y + t.Height)
-            {
-                hit = t.ClampTo(_virtualBounds);
-                break;
-            }
-        }
+        var hierarchy = SmartTargetSelector.FindHierarchyAt(_smartTargets, sx, sy, _virtualBounds);
+        bool sameInnermost = _hoveredHierarchy.Count > 0 && hierarchy.Count > 0 && _hoveredHierarchy[0] == hierarchy[0];
+        _hoveredHierarchy = hierarchy;
+        if (!sameInnermost)
+            _hoveredHierarchyIndex = 0;
+        else if (_hoveredHierarchyIndex >= hierarchy.Count)
+            _hoveredHierarchyIndex = 0;
 
-        _hoveredTarget = hit;
-        if (hit is not { } target || target.IsEmpty)
+        ApplyHoveredTarget();
+    }
+
+    private void CycleHoveredHierarchy(int delta)
+    {
+        if (_hoveredHierarchy.Count <= 1) return;
+        _hoveredHierarchyIndex = (_hoveredHierarchyIndex + delta % _hoveredHierarchy.Count + _hoveredHierarchy.Count) % _hoveredHierarchy.Count;
+        ApplyHoveredTarget();
+    }
+
+    private void ApplyHoveredTarget()
+    {
+        if (_smartTargetBox is null || _sizeBadge is null || _sizeText is null)
+            return;
+
+        if (_hoveredHierarchy.Count == 0)
         {
+            _hoveredTarget = null;
             _smartTargetBox.IsVisible = false;
             _sizeBadge.IsVisible = false;
             UpdateDimMask(null);
             return;
         }
 
+        var target = _hoveredHierarchy[_hoveredHierarchyIndex];
+        _hoveredTarget = target;
+
+        double renderScale = ScreenUnitsPerDip;
+        var origin = ClientOrigin;
         double left = (target.X - origin.X) / renderScale;
         double top = (target.Y - origin.Y) / renderScale;
         double width = target.Width / renderScale;
@@ -187,7 +252,10 @@ public partial class RegionOverlayWindow : Window
         _smartTargetBox.Height = height;
         UpdateDimMask(new Rect(left, top, width, height));
 
-        _sizeText.Text = $"{target.Width} × {target.Height} px";
+        string levelSuffix = _hoveredHierarchy.Count > 1
+            ? $"  [{_hoveredHierarchyIndex + 1}/{_hoveredHierarchy.Count}]"
+            : string.Empty;
+        _sizeText.Text = $"{target.Width} × {target.Height} px{levelSuffix}";
         _sizeBadge.IsVisible = true;
         Canvas.SetLeft(_sizeBadge, left);
         Canvas.SetTop(_sizeBadge, Math.Max(4, top - 30));
@@ -326,12 +394,39 @@ public partial class RegionOverlayWindow : Window
         int y2 = origin.Y + (int)Math.Round(endPoint.Y * renderScale);
 
         var region = PixelRect.FromPoints(x1, y1, x2, y2).ClampTo(_virtualBounds);
+        bool usedSmartTarget = false;
         if ((region.Width < 5 || region.Height < 5) && _hoveredTarget is { } smartTarget && !smartTarget.IsEmpty)
+        {
             region = smartTarget;
+            usedSmartTarget = true;
+        }
+
+        if (IncludeCursor && region.Width >= 4 && region.Height >= 4)
+        {
+            float relX = (x2 - region.X) / (float)region.Width;
+            float relY = (y2 - region.Y) / (float)region.Height;
+            CursorNormalizedPosition = usedSmartTarget
+                ? new SKPoint(Math.Clamp(relX, 0.02f, 0.96f), Math.Clamp(relY, 0.02f, 0.96f))
+                : new SKPoint(Math.Clamp(relX, 0.08f, 0.90f), Math.Clamp(relY, 0.08f, 0.90f));
+        }
 
         Hide();
         _tcs.TrySetResult(region.Width >= 4 && region.Height >= 4 ? region : null);
         Close();
+    }
+
+    private bool IsInsideHintBanner(object? source)
+    {
+        if (_hintBanner is null || source is not Visual visual)
+            return false;
+        Visual? current = visual;
+        while (current is not null)
+        {
+            if (ReferenceEquals(current, _hintBanner))
+                return true;
+            current = Avalonia.VisualTree.VisualExtensions.GetVisualParent(current);
+        }
+        return false;
     }
 
     private void UpdateSelectionVisual(Point a, Point b)

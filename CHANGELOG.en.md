@@ -2,6 +2,19 @@
 
 [한국어](CHANGELOG.md)
 
+## [0.2.5] - 2026-12-01
+
+### Added
+
+- **Region capture cursor option & non-destructive cursor editing**: Toggle mouse cursor inclusion in Settings > Capture or directly on the region capture overlay (`C` key). Captured cursors appear as an editable layer in the editor so you can drag to reposition or delete only the cursor (`Delete` key or `Delete Cursor` button, with Undo support) without affecting the underlying image.
+- **Window & UI part auto-detection with hierarchy cycling**: Both macOS (`AXUIElement`, requires Accessibility permission) and Windows (UI Automation + `EnumChildWindows`) now detect internal UI parts (ribbons, toolbars, sidebars, worksheets, panels) and full windows across top Z-ordered apps. Press `Tab`/`Shift+Tab` or scroll the mouse wheel to cycle between inner parts and the full window at the cursor position.
+
+### Fixed (Windows)
+
+- Fixed the Windows UI Automation `CurrentBoundingRectangle` struct mismatch (`double` -> Win32 `int` `RECT`) and removed the `GetForegroundWindow` dependency that scanned ShotDesk or the taskbar instead of target apps.
+
+This release ships macOS DMGs (Apple Silicon and Intel) first. Windows binaries will be added after building and verifying on Windows.
+
 ## [0.2.4] - 2026-12-01
 
 ### Added
