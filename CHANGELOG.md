@@ -2,6 +2,12 @@
 
 [English](CHANGELOG.en.md)
 
+## [0.2.8] - 2026-12-01
+
+### 변경됨
+
+- 편집기 도구 막대의 `UI 커서 도형 삽입` 아이콘을 객체 선택 도구의 화살표와 구분되는 마우스 모양으로 바꿨습니다.
+
 ## [0.2.7] - 2026-12-01
 
 ### 추가됨
@@ -11,7 +17,7 @@
   - 마우스 동작 도형 4종: 왼쪽 클릭(싱글), 왼쪽 더블클릭(`×2`), 오른쪽 클릭, 휠 스크롤
 - 기존 선 굵기(가늘게·보통·굵게)로 크기를 조절하고 색상 견본으로 강조 색을 바꿀 수 있으며, 삽입 후에도 선택 도구로 드래그 이동·`Delete` 삭제·실행 취소가 가능합니다.
 
-macOS용 DMG(Apple Silicon·Intel)를 먼저 제공합니다. Windows 바이너리는 Windows 환경에서 빌드·검증 후 추가합니다.
+macOS용 DMG(Apple Silicon·Intel)를 먼저 제공했고, Windows x64 설치본과 포터블 ZIP을 같은 릴리스에 추가했습니다.
 
 ## [0.2.6] - 2026-12-01
 
@@ -19,7 +25,7 @@ macOS용 DMG(Apple Silicon·Intel)를 먼저 제공합니다. Windows 바이너�
 
 - 편집기에서 **저장**(`Cmd/Ctrl+S`) 버튼을 누르면 기본 폴더에 바로 저장하지 않고, 설정된 기본 저장 폴더가 우선 지정된 저장 대화상자를 표시합니다. 기본 파일 형식(PNG·JPEG·WebP)과 파일명이 미리 채워지며, 미저장 확인 창의 저장 경로도 동일하게 동작합니다.
 
-macOS용 DMG(Apple Silicon·Intel)를 먼저 제공합니다. Windows 바이너리는 Windows 환경에서 빌드·검증 후 추가합니다.
+macOS용 DMG(Apple Silicon·Intel)를 먼저 제공했고, Windows x64 설치본과 포터블 ZIP을 같은 릴리스에 추가했습니다.
 
 ## [0.2.5] - 2026-12-01
 
@@ -32,7 +38,7 @@ macOS용 DMG(Apple Silicon·Intel)를 먼저 제공합니다. Windows 바이너�
 
 - Windows UI Automation `CurrentBoundingRectangle`의 잘못된 `double` 구조체를 Win32 `RECT`(`int`)로 수정하고, ShotDesk 자신이나 작업 표시줄을 스캔하던 `GetForegroundWindow` 의존을 제거해 Excel 등 앱 내부 구성 요소가 정상 탐지되도록 수정했습니다.
 
-macOS용 DMG(Apple Silicon·Intel)를 먼저 제공합니다. Windows 바이너리는 Windows 환경에서 빌드·검증 후 추가합니다.
+macOS용 DMG(Apple Silicon·Intel)를 먼저 제공했고, Windows x64 설치본과 포터블 ZIP을 같은 릴리스에 추가했습니다.
 
 ## [0.2.4] - 2026-12-01
 

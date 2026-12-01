@@ -2,6 +2,12 @@
 
 [한국어](CHANGELOG.md)
 
+## [0.2.8] - 2026-12-01
+
+### Changed
+
+- Replaced the editor toolbar icon for **Insert UI Cursor** with a mouse shape so it no longer looks like the Select tool's arrow.
+
 ## [0.2.7] - 2026-12-01
 
 ### Added
@@ -11,7 +17,7 @@
   - 4 mouse action icons: Left Click (Single), Left Double-Click (`×2`), Right Click, and Mouse Wheel Scroll
 - Stamp size follows the stroke-width presets (S/M/L) and accent color follows the active color swatch. Inserted stamps remain editable (drag to move, press `Delete` to remove, Undo/Redo supported).
 
-This release ships macOS DMGs (Apple Silicon and Intel) first. Windows binaries will be added after building and verifying on Windows.
+This release shipped macOS DMGs (Apple Silicon and Intel) first; Windows x64 installer and portable ZIP were added to the same release later.
 
 ## [0.2.6] - 2026-12-01
 
@@ -19,7 +25,7 @@ This release ships macOS DMGs (Apple Silicon and Intel) first. Windows binaries 
 
 - Clicking **Save** (`Cmd/Ctrl+S`) in the editor now opens the save dialog with the configured default save folder preselected, rather than saving immediately. The configured default format (PNG/JPEG/WebP) and timestamped filename are prefilled, and the unsaved-changes prompt uses the same flow.
 
-This release ships macOS DMGs (Apple Silicon and Intel) first. Windows binaries will be added after building and verifying on Windows.
+This release shipped macOS DMGs (Apple Silicon and Intel) first; Windows x64 installer and portable ZIP were added to the same release later.
 
 ## [0.2.5] - 2026-12-01
 
@@ -32,7 +38,7 @@ This release ships macOS DMGs (Apple Silicon and Intel) first. Windows binaries 
 
 - Fixed the Windows UI Automation `CurrentBoundingRectangle` struct mismatch (`double` -> Win32 `int` `RECT`) and removed the `GetForegroundWindow` dependency that scanned ShotDesk or the taskbar instead of target apps.
 
-This release ships macOS DMGs (Apple Silicon and Intel) first. Windows binaries will be added after building and verifying on Windows.
+This release shipped macOS DMGs (Apple Silicon and Intel) first; Windows x64 installer and portable ZIP were added to the same release later.
 
 ## [0.2.4] - 2026-12-01
 

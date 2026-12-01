@@ -89,7 +89,7 @@
             <Path Data="M5 7V5h14v2 M12 5v14 M9 19h6" />
           </Button>
           <Button Name="ToolCursorStamp" Classes="iconBtn" Tag="CursorStamp" Click="OnToolClick">
-            <Path Data="M4 3l5.5 14 2.2-5.2L17 9.5z M17 15v6 M14 18h6" />
+            <Path Data="M7 12a5 5 0 0 1 10 0v4a5 5 0 0 1-10 0z M12 7v4 M12 7c0-2.5 1.5-4 4.5-4" />
           </Button>
           <Border Classes="vsep" />
           <Button Name="ToolCrop" Classes="iconBtn" Tag="Crop" Click="OnToolClick">
