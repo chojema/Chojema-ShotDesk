@@ -2,6 +2,18 @@
 
 [한국어](CHANGELOG.md)
 
+## [0.2.3] - 2026-12-01
+
+### Improved
+
+- Replaced immediate drag-to-crop with an interactive 8-handle crop overlay in the editor. Clicking the Crop button immediately shows corner and edge handles around the image, a dimmed outside mask, rule-of-thirds guides, and a live pixel size badge.
+- Adjust the crop box by dragging handles or edges, moving the box, or dragging a new region. Confirm with the `Apply Crop` button, double-click, or `Enter`, and cancel with `Cancel` or `Esc`.
+- Applying Crop, Auto Trim, or Exact Crop now clears any active selection rectangle.
+- Cropping to the exact current image dimensions no longer creates a redundant undo entry or marks the document dirty.
+- Exact Crop now shows a validation error instead of silently closing when non-numeric or `< 4` values are entered.
+
+This release ships macOS DMGs (Apple Silicon and Intel) first. Windows users should stay on v0.2.1 until the Windows build is verified.
+
 ## [0.2.2] - 2026-11-30
 
 ### Fixed (macOS)
