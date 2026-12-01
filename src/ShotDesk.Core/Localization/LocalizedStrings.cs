@@ -76,6 +76,8 @@ public sealed class LocalizedStrings
     public string ActionEraseTransparent => IsKorean ? "투명 삭제" : "Erase Transparent";
     public string ActionFillColor => IsKorean ? "색상 채우기" : "Fill Color";
     public string ActionSmartFill => IsKorean ? "스마트 채우기" : "Smart Fill";
+    public string ActionApplyCrop => IsKorean ? "자르기 적용" : "Apply Crop";
+    public string ActionCancelCrop => IsKorean ? "취소" : "Cancel";
     public string ActionAutoTrim => IsKorean ? "자동 트림" : "Auto Trim";
     public string ActionBeautify => IsKorean ? "카드 배경" : "Beautify";
     public string ActionResize => IsKorean ? "크기 조절" : "Resize";
@@ -97,6 +99,7 @@ public sealed class LocalizedStrings
     public string ActionZoomOut => IsKorean ? "축소" : "Zoom Out";
     public string TipSelect => IsKorean ? "선택 (Esc: 선택 해제, Delete: 투명 삭제)" : "Select (Esc: clear, Delete: erase to transparent)";
     public string TipPan => IsKorean ? "이동 (Space+드래그 또는 가운데 버튼 드래그)" : "Pan (Space+drag or middle-button drag)";
+    public string TipCrop => IsKorean ? "자르기 (핸들 드래그 후 Enter 적용, Esc 취소)" : "Crop (drag handles, Enter to apply, Esc to cancel)";
     public string TipStrokeThin => IsKorean ? "선 굵기: 가늘게" : "Stroke: thin";
     public string TipStrokeMedium => IsKorean ? "선 굵기: 보통" : "Stroke: medium";
     public string TipStrokeThick => IsKorean ? "선 굵기: 굵게" : "Stroke: thick";
@@ -116,6 +119,9 @@ public sealed class LocalizedStrings
     public string HistoryLabel => IsKorean ? "최근 캡처" : "Recent";
     public string StatusTrimmed => IsKorean ? "외곽 여백을 자동으로 잘라냈습니다." : "Trimmed outer margins.";
     public string StatusNoTrim => IsKorean ? "잘라낼 외곽 여백이 없습니다." : "No outer margin to trim.";
+    public string StatusCropped => IsKorean ? "이미지를 잘라냈습니다." : "Cropped image.";
+    public string StatusCropHint => IsKorean ? "핸들을 끌어 영역을 조절한 뒤 자르기 적용(Enter) 또는 취소(Esc)를 누르세요." : "Drag handles to adjust crop, then press Enter to apply or Esc to cancel.";
+    public string StatusInvalidCropSize => IsKorean ? "가로와 세로는 4 이상의 숫자를 입력하세요." : "Enter width and height of at least 4 px.";
     public string StatusBeautified => IsKorean ? "카드 배경과 그림자 효과를 적용했습니다." : "Applied card background & shadow.";
     public string StatusColorPicked => IsKorean ? "색상을 추출했습니다:" : "Picked color:";
     public string StatusCopied => IsKorean ? "클립보드에 복사되었습니다." : "Copied to clipboard.";

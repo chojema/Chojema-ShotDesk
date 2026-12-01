@@ -15,6 +15,8 @@
       <TextBox Name="HeightBox" Grid.Column="2" Watermark="Height" />
     </Grid>
 
+    <TextBlock Name="ErrorText" Foreground="#F87171" FontSize="12" IsVisible="False" TextWrapping="Wrap" />
+
     <TextBlock Name="AnchorLabel" Foreground="#CBD5E1" FontSize="12" FontWeight="SemiBold" />
 
     <Grid HorizontalAlignment="Center" ColumnDefinitions="56,56,56" RowDefinitions="42,42,42">

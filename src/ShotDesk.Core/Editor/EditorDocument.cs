@@ -15,6 +15,21 @@ public enum CropAnchor
     BottomRight
 }
 
+public enum CropHandle
+{
+    None,
+    TopLeft,
+    Top,
+    TopRight,
+    Right,
+    BottomRight,
+    Bottom,
+    BottomLeft,
+    Left,
+    Move,
+    NewRect
+}
+
 [Flags]
 public enum TornEdgeSides
 {
@@ -178,13 +193,15 @@ public sealed class EditorDocument : IDisposable
     public bool Crop(SKRect cropRect)
     {
         ThrowIfDisposed();
-        int left = Math.Clamp((int)Math.Floor(cropRect.Left), 0, _baseBitmap.Width);
-        int top = Math.Clamp((int)Math.Floor(cropRect.Top), 0, _baseBitmap.Height);
-        int right = Math.Clamp((int)Math.Ceiling(cropRect.Right), 0, _baseBitmap.Width);
-        int bottom = Math.Clamp((int)Math.Ceiling(cropRect.Bottom), 0, _baseBitmap.Height);
+        var normalized = NormalizeRect(cropRect);
+        int left = Math.Clamp((int)Math.Floor(normalized.Left), 0, _baseBitmap.Width);
+        int top = Math.Clamp((int)Math.Floor(normalized.Top), 0, _baseBitmap.Height);
+        int right = Math.Clamp((int)Math.Ceiling(normalized.Right), 0, _baseBitmap.Width);
+        int bottom = Math.Clamp((int)Math.Ceiling(normalized.Bottom), 0, _baseBitmap.Height);
         int w = right - left;
         int h = bottom - top;
         if (w < 4 || h < 4) return false;
+        if (left == 0 && top == 0 && right == _baseBitmap.Width && bottom == _baseBitmap.Height) return false;
 
         PushUndo(includeBitmap: true);
 
@@ -202,6 +219,60 @@ public sealed class EditorDocument : IDisposable
         _annotations.AddRange(shifted);
         ClearStack(_redoStack);
         return true;
+    }
+
+    public static SKRect AdjustCropRect(
+        SKRect initialRect,
+        CropHandle handle,
+        SKPoint startPoint,
+        SKPoint currentPoint,
+        int imageWidth,
+        int imageHeight,
+        float minSize = 8f)
+    {
+        if (imageWidth <= 0 || imageHeight <= 0)
+            return SKRect.Empty;
+
+        float minW = Math.Min(minSize, imageWidth);
+        float minH = Math.Min(minSize, imageHeight);
+        var rect = NormalizeRect(initialRect);
+
+        if (handle == CropHandle.NewRect)
+        {
+            float l = Math.Clamp(Math.Min(startPoint.X, currentPoint.X), 0f, imageWidth);
+            float t = Math.Clamp(Math.Min(startPoint.Y, currentPoint.Y), 0f, imageHeight);
+            float r = Math.Clamp(Math.Max(startPoint.X, currentPoint.X), 0f, imageWidth);
+            float b = Math.Clamp(Math.Max(startPoint.Y, currentPoint.Y), 0f, imageHeight);
+            return new SKRect(l, t, r, b);
+        }
+
+        float dx = currentPoint.X - startPoint.X;
+        float dy = currentPoint.Y - startPoint.Y;
+
+        if (handle == CropHandle.Move)
+        {
+            float maxLeft = Math.Max(0f, imageWidth - rect.Width);
+            float maxTop = Math.Max(0f, imageHeight - rect.Height);
+            float l = Math.Clamp(rect.Left + dx, 0f, maxLeft);
+            float t = Math.Clamp(rect.Top + dy, 0f, maxTop);
+            return SKRect.Create(l, t, rect.Width, rect.Height);
+        }
+
+        float left = rect.Left;
+        float top = rect.Top;
+        float right = rect.Right;
+        float bottom = rect.Bottom;
+
+        if (handle is CropHandle.TopLeft or CropHandle.Left or CropHandle.BottomLeft)
+            left = Math.Clamp(rect.Left + dx, 0f, rect.Right - minW);
+        if (handle is CropHandle.TopRight or CropHandle.Right or CropHandle.BottomRight)
+            right = Math.Clamp(rect.Right + dx, rect.Left + minW, imageWidth);
+        if (handle is CropHandle.TopLeft or CropHandle.Top or CropHandle.TopRight)
+            top = Math.Clamp(rect.Top + dy, 0f, rect.Bottom - minH);
+        if (handle is CropHandle.BottomLeft or CropHandle.Bottom or CropHandle.BottomRight)
+            bottom = Math.Clamp(rect.Bottom + dy, rect.Top + minH, imageHeight);
+
+        return new SKRect(left, top, right, bottom);
     }
 
     public static SKRect ComputeAnchorCropRect(int imageWidth, int imageHeight, int targetWidth, int targetHeight, CropAnchor anchor)

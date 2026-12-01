@@ -335,6 +335,55 @@ public class EditorDocumentTests
     }
 
     [Fact]
+    public void Crop_SameSizeAsImage_ReturnsFalseWithoutDirtyOrUndo()
+    {
+        using var bmp = new SKBitmap(200, 120);
+        using var doc = new EditorDocument(bmp);
+
+        Assert.False(doc.Crop(new SKRect(0, 0, 200, 120)));
+        Assert.False(doc.CropByAnchor(400, 300, CropAnchor.Center));
+        Assert.False(doc.IsDirty);
+        Assert.False(doc.CanUndo);
+    }
+
+    [Fact]
+    public void Crop_ReversedRect_NormalizesAndCrops()
+    {
+        using var bmp = new SKBitmap(200, 200);
+        using var doc = new EditorDocument(bmp);
+
+        Assert.True(doc.Crop(new SKRect(160, 140, 60, 40)));
+        Assert.Equal(100, doc.Width);
+        Assert.Equal(100, doc.Height);
+    }
+
+    [Fact]
+    public void AdjustCropRect_HandlesResizeMoveAndClamping()
+    {
+        var initial = new SKRect(50, 40, 250, 180);
+
+        var resizedTopLeft = EditorDocument.AdjustCropRect(
+            initial, CropHandle.TopLeft, new SKPoint(50, 40), new SKPoint(80, 60), 400, 300);
+        Assert.Equal(new SKRect(80, 60, 250, 180), resizedTopLeft);
+
+        var clampedMin = EditorDocument.AdjustCropRect(
+            initial, CropHandle.Left, new SKPoint(50, 100), new SKPoint(350, 100), 400, 300, minSize: 10f);
+        Assert.Equal(240f, clampedMin.Left);
+        Assert.Equal(250f, clampedMin.Right);
+
+        var moved = EditorDocument.AdjustCropRect(
+            initial, CropHandle.Move, new SKPoint(100, 100), new SKPoint(350, 300), 400, 300);
+        Assert.Equal(200f, moved.Width);
+        Assert.Equal(140f, moved.Height);
+        Assert.Equal(200f, moved.Left);
+        Assert.Equal(160f, moved.Top);
+
+        var drawn = EditorDocument.AdjustCropRect(
+            initial, CropHandle.NewRect, new SKPoint(180, 150), new SKPoint(60, 30), 400, 300);
+        Assert.Equal(new SKRect(60, 30, 180, 150), drawn);
+    }
+
+    [Fact]
     public void AddBorderTornEdgeAndCutout_TransformBitmapAndSupportUndo()
     {
         using var bmp = new SKBitmap(200, 160, SKColorType.Bgra8888, SKAlphaType.Premul);

@@ -10,6 +10,7 @@ public partial class AnchorCropWindow : Window
 {
     private readonly TextBox _widthBox;
     private readonly TextBox _heightBox;
+    private readonly TextBlock _errorText;
     private readonly List<Button> _anchorButtons = new();
     private CropAnchor _selectedAnchor = CropAnchor.TopLeft;
 
@@ -30,6 +31,7 @@ public partial class AnchorCropWindow : Window
 
         _widthBox = this.FindControl<TextBox>("WidthBox")!;
         _heightBox = this.FindControl<TextBox>("HeightBox")!;
+        _errorText = this.FindControl<TextBlock>("ErrorText")!;
         _widthBox.Text = currentWidth.ToString();
         _heightBox.Text = currentHeight.ToString();
 
@@ -58,10 +60,16 @@ public partial class AnchorCropWindow : Window
 
     private void OnApplyClick(object? sender, RoutedEventArgs e)
     {
-        if (int.TryParse(_widthBox.Text, out int w) && int.TryParse(_heightBox.Text, out int h) && w >= 4 && h >= 4)
+        if (int.TryParse(_widthBox.Text?.Trim(), out int w) && int.TryParse(_heightBox.Text?.Trim(), out int h) && w >= 4 && h >= 4)
+        {
+            _errorText.IsVisible = false;
             Close((w, h, _selectedAnchor));
+        }
         else
-            Close(null);
+        {
+            _errorText.Text = LocalizedStrings.Current.StatusInvalidCropSize;
+            _errorText.IsVisible = true;
+        }
     }
 
     private void OnCancelClick(object? sender, RoutedEventArgs e) => Close(null);

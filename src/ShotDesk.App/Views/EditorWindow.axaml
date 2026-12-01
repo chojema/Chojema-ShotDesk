@@ -100,6 +100,13 @@
             <Button Name="BtnFillColor" Classes="toolBtn" Click="OnFillColorClick" />
             <Button Name="BtnSmartFill" Classes="toolBtn" Click="OnSmartFillClick" />
           </StackPanel>
+
+          <!-- Crop actions: shown only while interactive crop mode is active. -->
+          <StackPanel Name="CropActions" Orientation="Horizontal" Spacing="4" IsVisible="False" Margin="4,2,0,2">
+            <Border Classes="vsep" Margin="0,6,4,6" />
+            <Button Name="BtnApplyCrop" Classes="primaryBtn" Click="OnApplyCropClick" />
+            <Button Name="BtnCancelCrop" Classes="toolBtn" Click="OnCancelCropClick" />
+          </StackPanel>
         </WrapPanel>
 
         <StackPanel Grid.Column="1" Name="PropsBar" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" Margin="8,0,0,0">
@@ -154,6 +161,7 @@
         <Border Name="CanvasFrame"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
+                ClipToBounds="False"
                 BorderBrush="#64748B"
                 BorderThickness="1"
                 BoxShadow="0 16 44 0 #B0000000">

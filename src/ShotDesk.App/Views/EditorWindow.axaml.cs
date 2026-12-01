@@ -30,6 +30,9 @@ public partial class EditorWindow : Window
     private readonly Button _btnEraseTransparent;
     private readonly Button _btnFillColor;
     private readonly Button _btnSmartFill;
+    private readonly StackPanel _cropActions;
+    private readonly Button _btnApplyCrop;
+    private readonly Button _btnCancelCrop;
     private readonly Border _historyBar;
     private readonly StackPanel _historyPanel;
     private readonly ScrollViewer _canvasScroll;
@@ -87,6 +90,9 @@ public partial class EditorWindow : Window
         _btnEraseTransparent = this.FindControl<Button>("BtnEraseTransparent")!;
         _btnFillColor = this.FindControl<Button>("BtnFillColor")!;
         _btnSmartFill = this.FindControl<Button>("BtnSmartFill")!;
+        _cropActions = this.FindControl<StackPanel>("CropActions")!;
+        _btnApplyCrop = this.FindControl<Button>("BtnApplyCrop")!;
+        _btnCancelCrop = this.FindControl<Button>("BtnCancelCrop")!;
         _historyBar = this.FindControl<Border>("HistoryBar")!;
         _historyPanel = this.FindControl<StackPanel>("HistoryPanel")!;
         _canvasScroll = this.FindControl<ScrollViewer>("CanvasScrollViewer")!;
@@ -116,6 +122,7 @@ public partial class EditorWindow : Window
         _canvasScroll.AddHandler(PointerMovedEvent, OnCanvasScrollPointerMoved, RoutingStrategies.Tunnel);
         _canvasScroll.AddHandler(PointerReleasedEvent, OnCanvasScrollPointerReleased, RoutingStrategies.Tunnel);
         _canvas.SelectionChanged += (_, _) => UpdateSelectionButtons();
+        _canvas.CropModeChanged += (_, _) => UpdateCropUi();
         _canvas.ColorPicked += (_, c) =>
             _statusText.Text = $"{LocalizedStrings.Current.StatusColorPicked} #{c.Red:X2}{c.Green:X2}{c.Blue:X2}";
 
@@ -170,12 +177,14 @@ public partial class EditorWindow : Window
         SetToolButton("ToolBlur", L.ToolBlur);
         SetToolButton("ToolStep", L.ToolStep);
         SetToolButton("ToolText", L.ToolText);
-        SetToolButton("ToolCrop", L.ToolCrop);
+        SetToolButton("ToolCrop", L.TipCrop);
         SetToolButton("ToolEyedropper", L.ToolEyedropper);
 
         _btnEraseTransparent.Content = L.ActionEraseTransparent;
         _btnFillColor.Content = L.ActionFillColor;
         _btnSmartFill.Content = L.ActionSmartFill;
+        _btnApplyCrop.Content = L.ActionApplyCrop;
+        _btnCancelCrop.Content = L.ActionCancelCrop;
         _btnZoomFit.Content = L.ActionZoomFit;
         _btnZoomActual.Content = L.ActionZoomActual;
 
@@ -240,6 +249,24 @@ public partial class EditorWindow : Window
 
     private void UpdateSelectionButtons() =>
         this.FindControl<StackPanel>("SelectionActions")!.IsVisible = _canvas.HasSelection;
+
+    private void UpdateCropUi()
+    {
+        bool active = _canvas.IsCropActive;
+        _cropActions.IsVisible = active;
+        _btnApplyCrop.IsEnabled = _canvas.HasPendingCropChanges;
+        SyncToolButtonStates();
+        UpdateStatus();
+        if (active && string.IsNullOrWhiteSpace(_statusText.Text))
+            _statusText.Text = LocalizedStrings.Current.StatusCropHint;
+    }
+
+    private void SyncToolButtonStates()
+    {
+        string activeTag = _canvas.ActiveTool.ToString();
+        foreach (var b in _toolButtons)
+            b.Classes.Set("active", string.Equals(b.Tag as string, activeTag, StringComparison.Ordinal));
+    }
 
     private void SetToolButton(string name, string label)
     {
@@ -376,6 +403,13 @@ public partial class EditorWindow : Window
             _dimensionsText.Text = string.Empty;
             return;
         }
+        if (_canvas.IsCropActive && _canvas.CropRect is { } cropRect)
+        {
+            int cw = Math.Max(1, (int)Math.Round(cropRect.Width));
+            int ch = Math.Max(1, (int)Math.Round(cropRect.Height));
+            _dimensionsText.Text = $"{cw} × {ch} px ({doc.Width} × {doc.Height})";
+            return;
+        }
         _dimensionsText.Text = $"{doc.Width} × {doc.Height} px";
     }
 
@@ -386,6 +420,18 @@ public partial class EditorWindow : Window
         {
             _isSpaceDown = true;
             UpdateCanvasCursor();
+            return;
+        }
+        if (e.Key == Key.Enter && _canvas.IsCropActive)
+        {
+            OnApplyCropClick(null, new RoutedEventArgs());
+            e.Handled = true;
+            return;
+        }
+        if (e.Key == Key.Escape && _canvas.IsCropActive)
+        {
+            _canvas.CancelCrop();
+            e.Handled = true;
             return;
         }
         if (e.Key == Key.Delete && _canvas.HasSelection)
@@ -653,10 +699,20 @@ public partial class EditorWindow : Window
         if (!Enum.TryParse<AnnotationTool>(tag, out var tool)) return;
 
         _canvas.ActiveTool = tool;
-        foreach (var b in _toolButtons)
-            b.Classes.Set("active", ReferenceEquals(b, btn));
+        SyncToolButtonStates();
+        if (tool == AnnotationTool.Crop && _canvas.IsCropActive)
+            _statusText.Text = LocalizedStrings.Current.StatusCropHint;
         UpdateCanvasCursor();
     }
+
+    private void OnApplyCropClick(object? sender, RoutedEventArgs e)
+    {
+        if (_canvas.ApplyCrop())
+            _statusText.Text = LocalizedStrings.Current.StatusCropped;
+    }
+
+    private void OnCancelCropClick(object? sender, RoutedEventArgs e) =>
+        _canvas.CancelCrop();
 
     private void OnColorClick(object? sender, RoutedEventArgs e)
     {
@@ -681,6 +737,7 @@ public partial class EditorWindow : Window
         if (_canvas.Document is null) return;
         if (_canvas.Document.AutoTrim())
         {
+            _canvas.ClearSelection();
             _canvas.RefreshCanvas();
             _statusText.Text = LocalizedStrings.Current.StatusTrimmed;
         }
@@ -743,7 +800,11 @@ public partial class EditorWindow : Window
         var dlg = new AnchorCropWindow(_canvas.Document.Width, _canvas.Document.Height);
         var result = await dlg.ShowDialog<(int Width, int Height, CropAnchor Anchor)?>(this);
         if (result is { } spec && _canvas.Document.CropByAnchor(spec.Width, spec.Height, spec.Anchor))
+        {
+            _canvas.ClearSelection();
             _canvas.RefreshCanvas();
+            _statusText.Text = LocalizedStrings.Current.StatusCropped;
+        }
     }
 
     private void OnStrokeWidthClick(object? sender, RoutedEventArgs e)
