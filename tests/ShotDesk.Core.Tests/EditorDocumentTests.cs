@@ -504,6 +504,42 @@ public class EditorDocumentTests
     }
 
     [Fact]
+    public void CursorStamp_AllKinds_RenderAndSupportMoveAndRemove()
+    {
+        foreach (var kind in Enum.GetValues<CursorKind>())
+        {
+            using var bmp = new SKBitmap(160, 160, SKColorType.Bgra8888, SKAlphaType.Premul);
+            using (var canvas = new SKCanvas(bmp))
+                canvas.Clear(SKColors.White);
+
+            using var doc = new EditorDocument(bmp);
+            var stamp = new CursorAnnotation
+            {
+                Position = new SKPoint(80, 80),
+                Kind = kind,
+                Scale = 1.5f,
+                StrokeColor = new SKColor(239, 68, 68)
+            };
+            doc.AddAnnotation(stamp);
+            Assert.True(stamp.GetBounds().Width > 10f && stamp.GetBounds().Height > 10f);
+
+            using (var flat = doc.RenderFlattened())
+            {
+                bool drewNonWhite = false;
+                for (int y = 55; y < 115 && !drewNonWhite; y++)
+                    for (int x = 55; x < 115 && !drewNonWhite; x++)
+                        if (flat.GetPixel(x, y) != SKColors.White)
+                            drewNonWhite = true;
+                Assert.True(drewNonWhite, $"CursorKind.{kind} should draw visible pixels.");
+            }
+
+            Assert.True(doc.MoveAnnotation(stamp.Id, 10f, -10f));
+            Assert.True(doc.RemoveAnnotation(stamp.Id));
+            Assert.Empty(doc.Annotations);
+        }
+    }
+
+    [Fact]
     public void AddBorderTornEdgeAndCutout_TransformBitmapAndSupportUndo()
     {
         using var bmp = new SKBitmap(200, 160, SKColorType.Bgra8888, SKAlphaType.Premul);

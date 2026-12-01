@@ -63,6 +63,17 @@ public sealed class LocalizedStrings
     public string ToolHighlight => IsKorean ? "형광펜" : "Highlight";
     public string ToolBlur => IsKorean ? "모자이크" : "Blur";
     public string ToolStep => IsKorean ? "단계 번호" : "Step";
+    public string ToolCursorStamp => IsKorean ? "UI 커서 도형 삽입" : "Insert UI Cursor";
+    public string CursorPointer => IsKorean ? "선택 커서" : "Select Pointer";
+    public string CursorHand => IsKorean ? "클릭 손가락 커서" : "Hand Click";
+    public string CursorMove => IsKorean ? "이동 커서" : "Move Cursor";
+    public string CursorIBeam => IsKorean ? "입력 커서" : "Text Input (I-Beam)";
+    public string CursorCrosshair => IsKorean ? "십자 커서" : "Crosshair";
+    public string CursorClickRing => IsKorean ? "클릭 강조 커서" : "Click Highlight";
+    public string CursorLeftClick => IsKorean ? "마우스 왼쪽 클릭 (싱글)" : "Left Click (Single)";
+    public string CursorDoubleClick => IsKorean ? "마우스 왼쪽 더블클릭 (×2)" : "Left Double-Click (×2)";
+    public string CursorRightClick => IsKorean ? "마우스 오른쪽 클릭" : "Right Click";
+    public string CursorWheelScroll => IsKorean ? "마우스 휠 스크롤" : "Mouse Wheel Scroll";
     public string ToolCrop => IsKorean ? "자르기" : "Crop";
     public string ToolEyedropper => IsKorean ? "스포이드" : "Eyedropper";
 

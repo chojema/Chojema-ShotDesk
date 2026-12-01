@@ -36,6 +36,8 @@ public partial class EditorWindow : Window
     private readonly Button _btnApplyCrop;
     private readonly Button _btnCancelCrop;
     private readonly StackPanel _magicWandOptions;
+    private readonly StackPanel _cursorStampOptions;
+    private readonly List<Button> _cursorKindButtons = new();
     private readonly TextBlock _wandToleranceLabel;
     private readonly Slider _wandToleranceSlider;
     private readonly TextBlock _wandToleranceValue;
@@ -103,6 +105,7 @@ public partial class EditorWindow : Window
         _btnApplyCrop = this.FindControl<Button>("BtnApplyCrop")!;
         _btnCancelCrop = this.FindControl<Button>("BtnCancelCrop")!;
         _magicWandOptions = this.FindControl<StackPanel>("MagicWandOptions")!;
+        _cursorStampOptions = this.FindControl<StackPanel>("CursorStampOptions")!;
         _wandToleranceLabel = this.FindControl<TextBlock>("WandToleranceLabel")!;
         _wandToleranceSlider = this.FindControl<Slider>("WandToleranceSlider")!;
         _wandToleranceValue = this.FindControl<TextBlock>("WandToleranceValue")!;
@@ -193,8 +196,20 @@ public partial class EditorWindow : Window
         SetToolButton("ToolBlur", L.ToolBlur);
         SetToolButton("ToolStep", L.ToolStep);
         SetToolButton("ToolText", L.ToolText);
+        SetToolButton("ToolCursorStamp", L.ToolCursorStamp);
         SetToolButton("ToolCrop", L.TipCrop);
         SetToolButton("ToolEyedropper", L.ToolEyedropper);
+
+        SetCursorKindButton("CurPointer", L.CursorPointer);
+        SetCursorKindButton("CurHand", L.CursorHand);
+        SetCursorKindButton("CurMove", L.CursorMove);
+        SetCursorKindButton("CurIBeam", L.CursorIBeam);
+        SetCursorKindButton("CurCrosshair", L.CursorCrosshair);
+        SetCursorKindButton("CurClickRing", L.CursorClickRing);
+        SetCursorKindButton("CurLeftClick", L.CursorLeftClick);
+        SetCursorKindButton("CurDoubleClick", L.CursorDoubleClick);
+        SetCursorKindButton("CurRightClick", L.CursorRightClick);
+        SetCursorKindButton("CurWheelScroll", L.CursorWheelScroll);
 
         _btnEraseTransparent.Content = L.ActionEraseTransparent;
         _btnFillColor.Content = L.ActionFillColor;
@@ -300,6 +315,25 @@ public partial class EditorWindow : Window
         foreach (var b in _toolButtons)
             b.Classes.Set("active", string.Equals(b.Tag as string, activeTag, StringComparison.Ordinal));
         _magicWandOptions.IsVisible = _canvas.ActiveTool == AnnotationTool.MagicWand;
+        _cursorStampOptions.IsVisible = _canvas.ActiveTool == AnnotationTool.CursorStamp;
+    }
+
+    private void SetCursorKindButton(string name, string label)
+    {
+        var btn = this.FindControl<Button>(name);
+        if (btn is null) return;
+        ToolTip.SetTip(btn, label);
+        AutomationProperties.SetName(btn, label);
+        _cursorKindButtons.Add(btn);
+    }
+
+    private void OnCursorKindClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button btn || btn.Tag is not string tag) return;
+        if (!Enum.TryParse<CursorKind>(tag, out var kind)) return;
+        _canvas.ActiveCursorKind = kind;
+        foreach (var b in _cursorKindButtons)
+            b.Classes.Set("active", ReferenceEquals(b, btn));
     }
 
     private void OnMagicWandOptionChanged(object? sender, Avalonia.Controls.Primitives.RangeBaseValueChangedEventArgs e)

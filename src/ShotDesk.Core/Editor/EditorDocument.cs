@@ -579,16 +579,44 @@ public sealed class EditorDocument : IDisposable
         float x = cursor.Position.X;
         float y = cursor.Position.Y;
 
-        using var path = new SKPath();
-        path.MoveTo(x, y);
-        path.LineTo(x, y + 18.5f * s);
-        path.LineTo(x + 4.4f * s, y + 14.4f * s);
-        path.LineTo(x + 7.6f * s, y + 21.4f * s);
-        path.LineTo(x + 10.3f * s, y + 20.1f * s);
-        path.LineTo(x + 7.1f * s, y + 13.2f * s);
-        path.LineTo(x + 13.0f * s, y + 13.2f * s);
-        path.Close();
+        switch (cursor.Kind)
+        {
+            case CursorKind.Hand:
+                DrawHandCursor(canvas, x, y, s);
+                return;
+            case CursorKind.Move:
+                DrawMoveCursor(canvas, x, y, s);
+                return;
+            case CursorKind.IBeam:
+                DrawIBeamCursor(canvas, x, y, s);
+                return;
+            case CursorKind.Crosshair:
+                DrawCrosshairCursor(canvas, x, y, s);
+                return;
+            case CursorKind.ClickRing:
+                DrawClickRing(canvas, x, y, s, cursor.StrokeColor);
+                DrawPointerArrow(canvas, x, y, s);
+                return;
+            case CursorKind.LeftClick:
+                DrawMouseAction(canvas, x, y, s, cursor.StrokeColor, CursorKind.LeftClick);
+                return;
+            case CursorKind.DoubleClick:
+                DrawMouseAction(canvas, x, y, s, cursor.StrokeColor, CursorKind.DoubleClick);
+                return;
+            case CursorKind.RightClick:
+                DrawMouseAction(canvas, x, y, s, cursor.StrokeColor, CursorKind.RightClick);
+                return;
+            case CursorKind.WheelScroll:
+                DrawMouseAction(canvas, x, y, s, cursor.StrokeColor, CursorKind.WheelScroll);
+                return;
+            default:
+                DrawPointerArrow(canvas, x, y, s);
+                return;
+        }
+    }
 
+    private static void DrawCursorPathWithShadow(SKCanvas canvas, SKPath path, float s, SKColor fillColor, SKColor outlineColor, float outlineWidth = 2.6f)
+    {
         using var shadow = new SKPaint
         {
             Color = new SKColor(0, 0, 0, 95),
@@ -603,21 +631,324 @@ public sealed class EditorDocument : IDisposable
 
         using var outline = new SKPaint
         {
-            Color = SKColors.White,
+            Color = outlineColor,
             Style = SKPaintStyle.Stroke,
-            StrokeWidth = 2.6f * s,
+            StrokeWidth = outlineWidth * s,
             StrokeJoin = SKStrokeJoin.Round,
+            StrokeCap = SKStrokeCap.Round,
             IsAntialias = true
         };
         using var fill = new SKPaint
         {
-            Color = new SKColor(15, 23, 42),
+            Color = fillColor,
             Style = SKPaintStyle.Fill,
             IsAntialias = true
         };
 
         canvas.DrawPath(path, outline);
         canvas.DrawPath(path, fill);
+    }
+
+    private static void DrawPointerArrow(SKCanvas canvas, float x, float y, float s)
+    {
+        using var path = new SKPath();
+        path.MoveTo(x, y);
+        path.LineTo(x, y + 18.5f * s);
+        path.LineTo(x + 4.4f * s, y + 14.4f * s);
+        path.LineTo(x + 7.6f * s, y + 21.4f * s);
+        path.LineTo(x + 10.3f * s, y + 20.1f * s);
+        path.LineTo(x + 7.1f * s, y + 13.2f * s);
+        path.LineTo(x + 13.0f * s, y + 13.2f * s);
+        path.Close();
+        DrawCursorPathWithShadow(canvas, path, s, new SKColor(15, 23, 42), SKColors.White);
+    }
+
+    private static void DrawClickRing(SKCanvas canvas, float x, float y, float s, SKColor accent)
+    {
+        using var outerFill = new SKPaint
+        {
+            Color = accent.WithAlpha(55),
+            Style = SKPaintStyle.Fill,
+            IsAntialias = true
+        };
+        using var outerStroke = new SKPaint
+        {
+            Color = accent.WithAlpha(220),
+            Style = SKPaintStyle.Stroke,
+            StrokeWidth = 2.0f * s,
+            IsAntialias = true
+        };
+        using var innerStroke = new SKPaint
+        {
+            Color = accent,
+            Style = SKPaintStyle.Stroke,
+            StrokeWidth = 1.6f * s,
+            IsAntialias = true
+        };
+        canvas.DrawCircle(x, y, 11.5f * s, outerFill);
+        canvas.DrawCircle(x, y, 11.5f * s, outerStroke);
+        canvas.DrawCircle(x, y, 6.0f * s, innerStroke);
+    }
+
+    private static void DrawHandCursor(SKCanvas canvas, float x, float y, float s)
+    {
+        using var path = new SKPath();
+        // Index finger pointing up at (x, y)
+        path.MoveTo(x - 1.5f * s, y + 1.0f * s);
+        path.LineTo(x - 1.5f * s, y + 11.5f * s);
+        path.LineTo(x - 4.5f * s, y + 9.2f * s);
+        path.LineTo(x - 6.8f * s, y + 11.0f * s);
+        path.LineTo(x - 1.5f * s, y + 18.8f * s);
+        path.LineTo(x + 1.0f * s, y + 21.5f * s);
+        path.LineTo(x + 9.2f * s, y + 21.5f * s);
+        path.LineTo(x + 11.5f * s, y + 16.5f * s);
+        path.LineTo(x + 11.5f * s, y + 9.8f * s);
+        path.LineTo(x + 9.0f * s, y + 8.5f * s);
+        path.LineTo(x + 7.2f * s, y + 9.8f * s);
+        path.LineTo(x + 7.2f * s, y + 8.2f * s);
+        path.LineTo(x + 4.8f * s, y + 7.5f * s);
+        path.LineTo(x + 4.8f * s, y + 9.0f * s);
+        path.LineTo(x + 2.5f * s, y + 8.5f * s);
+        path.LineTo(x + 2.5f * s, y + 1.0f * s);
+        path.QuadTo(x + 0.5f * s, y - 1.2f * s, x - 1.5f * s, y + 1.0f * s);
+        path.Close();
+        DrawCursorPathWithShadow(canvas, path, s, SKColors.White, new SKColor(15, 23, 42), outlineWidth: 2.2f);
+    }
+
+    private static void DrawMoveCursor(SKCanvas canvas, float x, float y, float s)
+    {
+        float arm = 11.5f * s;
+        float head = 4.2f * s;
+        float shaft = 1.6f * s;
+        using var path = new SKPath();
+        // Top arrow
+        path.MoveTo(x, y - arm);
+        path.LineTo(x + head, y - arm + head);
+        path.LineTo(x + shaft, y - arm + head);
+        path.LineTo(x + shaft, y - shaft);
+        // Right arrow
+        path.LineTo(x + arm - head, y - shaft);
+        path.LineTo(x + arm - head, y - head);
+        path.LineTo(x + arm, y);
+        path.LineTo(x + arm - head, y + head);
+        path.LineTo(x + arm - head, y + shaft);
+        path.LineTo(x + shaft, y + shaft);
+        // Bottom arrow
+        path.LineTo(x + shaft, y + arm - head);
+        path.LineTo(x + head, y + arm - head);
+        path.LineTo(x, y + arm);
+        path.LineTo(x - head, y + arm - head);
+        path.LineTo(x - shaft, y + arm - head);
+        path.LineTo(x - shaft, y + shaft);
+        // Left arrow
+        path.LineTo(x - arm + head, y + shaft);
+        path.LineTo(x - arm + head, y + head);
+        path.LineTo(x - arm, y);
+        path.LineTo(x - arm + head, y - head);
+        path.LineTo(x - arm + head, y - shaft);
+        path.LineTo(x - shaft, y - shaft);
+        path.LineTo(x - shaft, y - arm + head);
+        path.LineTo(x - head, y - arm + head);
+        path.Close();
+        DrawCursorPathWithShadow(canvas, path, s, new SKColor(15, 23, 42), SKColors.White, outlineWidth: 2.2f);
+    }
+
+    private static void DrawIBeamCursor(SKCanvas canvas, float x, float y, float s)
+    {
+        float halfH = 10.5f * s;
+        float serif = 4.6f * s;
+        using var path = new SKPath();
+        path.MoveTo(x - serif, y - halfH);
+        path.LineTo(x + serif, y - halfH);
+        path.MoveTo(x, y - halfH);
+        path.LineTo(x, y + halfH);
+        path.MoveTo(x - serif, y + halfH);
+        path.LineTo(x + serif, y + halfH);
+
+        using var outline = new SKPaint
+        {
+            Color = SKColors.White,
+            Style = SKPaintStyle.Stroke,
+            StrokeWidth = 4.4f * s,
+            StrokeCap = SKStrokeCap.Round,
+            IsAntialias = true
+        };
+        using var inner = new SKPaint
+        {
+            Color = new SKColor(15, 23, 42),
+            Style = SKPaintStyle.Stroke,
+            StrokeWidth = 2.0f * s,
+            StrokeCap = SKStrokeCap.Round,
+            IsAntialias = true
+        };
+        canvas.DrawPath(path, outline);
+        canvas.DrawPath(path, inner);
+    }
+
+    private static void DrawCrosshairCursor(SKCanvas canvas, float x, float y, float s)
+    {
+        float outer = 11.0f * s;
+        float gap = 3.2f * s;
+        using var path = new SKPath();
+        path.MoveTo(x - outer, y);
+        path.LineTo(x - gap, y);
+        path.MoveTo(x + gap, y);
+        path.LineTo(x + outer, y);
+        path.MoveTo(x, y - outer);
+        path.LineTo(x, y - gap);
+        path.MoveTo(x, y + gap);
+        path.LineTo(x, y + outer);
+
+        using var outline = new SKPaint
+        {
+            Color = SKColors.White,
+            Style = SKPaintStyle.Stroke,
+            StrokeWidth = 4.2f * s,
+            StrokeCap = SKStrokeCap.Round,
+            IsAntialias = true
+        };
+        using var inner = new SKPaint
+        {
+            Color = new SKColor(15, 23, 42),
+            Style = SKPaintStyle.Stroke,
+            StrokeWidth = 1.9f * s,
+            StrokeCap = SKStrokeCap.Round,
+            IsAntialias = true
+        };
+        canvas.DrawPath(path, outline);
+        canvas.DrawPath(path, inner);
+        canvas.DrawCircle(x, y, 1.3f * s, inner);
+    }
+
+    private static void DrawMouseAction(SKCanvas canvas, float x, float y, float s, SKColor accent, CursorKind kind)
+    {
+        float bodyW = 20f * s;
+        float bodyH = 28f * s;
+        var bodyRect = SKRect.Create(x - bodyW / 2f, y - bodyH / 2f, bodyW, bodyH);
+        float radius = 10f * s;
+        float splitY = bodyRect.Top + 12f * s;
+
+        using var shadow = new SKPaint
+        {
+            Color = new SKColor(0, 0, 0, 85),
+            Style = SKPaintStyle.Fill,
+            IsAntialias = true,
+            MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 2.0f * s)
+        };
+        canvas.Save();
+        canvas.Translate(1.2f * s, 2.0f * s);
+        canvas.DrawRoundRect(bodyRect, radius, radius, shadow);
+        canvas.Restore();
+
+        using var bodyFill = new SKPaint { Color = SKColors.White, Style = SKPaintStyle.Fill, IsAntialias = true };
+        using var bodyStroke = new SKPaint
+        {
+            Color = new SKColor(15, 23, 42),
+            Style = SKPaintStyle.Stroke,
+            StrokeWidth = 2.0f * s,
+            IsAntialias = true
+        };
+        using var dividerStroke = new SKPaint
+        {
+            Color = new SKColor(100, 116, 139),
+            Style = SKPaintStyle.Stroke,
+            StrokeWidth = 1.4f * s,
+            IsAntialias = true
+        };
+        using var accentFill = new SKPaint { Color = accent, Style = SKPaintStyle.Fill, IsAntialias = true };
+        using var accentStroke = new SKPaint
+        {
+            Color = accent,
+            Style = SKPaintStyle.Stroke,
+            StrokeWidth = 2.0f * s,
+            StrokeCap = SKStrokeCap.Round,
+            IsAntialias = true
+        };
+
+        canvas.DrawRoundRect(bodyRect, radius, radius, bodyFill);
+
+        // Clip inside body to highlight left or right button cleanly
+        if (kind is CursorKind.LeftClick or CursorKind.DoubleClick or CursorKind.RightClick)
+        {
+            canvas.Save();
+            using var clipPath = new SKPath();
+            clipPath.AddRoundRect(bodyRect, radius, radius);
+            canvas.ClipPath(clipPath, antialias: true);
+            var btnRect = kind == CursorKind.RightClick
+                ? new SKRect(x, bodyRect.Top, bodyRect.Right, splitY)
+                : new SKRect(bodyRect.Left, bodyRect.Top, x, splitY);
+            canvas.DrawRect(btnRect, accentFill);
+            canvas.Restore();
+        }
+
+        // Button divider lines
+        canvas.DrawLine(bodyRect.Left + 1f * s, splitY, bodyRect.Right - 1f * s, splitY, dividerStroke);
+        canvas.DrawLine(x, bodyRect.Top + 1f * s, x, splitY, dividerStroke);
+
+        // Center scroll wheel
+        var wheelRect = SKRect.Create(x - 2.0f * s, bodyRect.Top + 4.0f * s, 4.0f * s, 6.2f * s);
+        using var wheelPaint = new SKPaint
+        {
+            Color = kind == CursorKind.WheelScroll ? accent : new SKColor(51, 65, 85),
+            Style = SKPaintStyle.Fill,
+            IsAntialias = true
+        };
+        canvas.DrawRoundRect(wheelRect, 2f * s, 2f * s, wheelPaint);
+
+        // Outer body outline
+        canvas.DrawRoundRect(bodyRect, radius, radius, bodyStroke);
+
+        // Action indicators
+        if (kind == CursorKind.LeftClick)
+        {
+            using var arc = new SKPath();
+            arc.AddArc(SKRect.Create(bodyRect.Left - 5f * s, bodyRect.Top - 5f * s, 12f * s, 12f * s), 165f, 95f);
+            canvas.DrawPath(arc, accentStroke);
+        }
+        else if (kind == CursorKind.DoubleClick)
+        {
+            using var arc1 = new SKPath();
+            arc1.AddArc(SKRect.Create(bodyRect.Left - 4.5f * s, bodyRect.Top - 4.5f * s, 11f * s, 11f * s), 165f, 95f);
+            using var arc2 = new SKPath();
+            arc2.AddArc(SKRect.Create(bodyRect.Left - 8.0f * s, bodyRect.Top - 8.0f * s, 18f * s, 18f * s), 165f, 95f);
+            canvas.DrawPath(arc1, accentStroke);
+            canvas.DrawPath(arc2, accentStroke);
+
+            // "x2" pill badge at top-right
+            float bx = bodyRect.Right + 2.5f * s;
+            float by = bodyRect.Top + 1.5f * s;
+            float br = 6.2f * s;
+            canvas.DrawCircle(bx, by, br, accentFill);
+            using var whiteRing = new SKPaint { Color = SKColors.White, Style = SKPaintStyle.Stroke, StrokeWidth = 1.4f * s, IsAntialias = true };
+            canvas.DrawCircle(bx, by, br, whiteRing);
+            using var font = new SKFont(SKTypeface.Default, 7.6f * s);
+            using var txt = new SKPaint { Color = SKColors.White, IsAntialias = true };
+            string badge = "×2";
+            float tw = font.MeasureText(badge);
+            canvas.DrawText(badge, bx - tw / 2f, by + 2.7f * s, SKTextAlign.Left, font, txt);
+        }
+        else if (kind == CursorKind.RightClick)
+        {
+            using var arc = new SKPath();
+            arc.AddArc(SKRect.Create(bodyRect.Right - 7f * s, bodyRect.Top - 5f * s, 12f * s, 12f * s), -80f, 95f);
+            canvas.DrawPath(arc, accentStroke);
+        }
+        else if (kind == CursorKind.WheelScroll)
+        {
+            // Up & down scroll arrows above and below the mouse body
+            float topY = bodyRect.Top - 5.5f * s;
+            float botY = bodyRect.Bottom + 5.5f * s;
+            using var up = new SKPath();
+            up.MoveTo(x - 3.6f * s, topY + 2.8f * s);
+            up.LineTo(x, topY - 1.2f * s);
+            up.LineTo(x + 3.6f * s, topY + 2.8f * s);
+            using var down = new SKPath();
+            down.MoveTo(x - 3.6f * s, botY - 2.8f * s);
+            down.LineTo(x, botY + 1.2f * s);
+            down.LineTo(x + 3.6f * s, botY - 2.8f * s);
+            canvas.DrawPath(up, accentStroke);
+            canvas.DrawPath(down, accentStroke);
+        }
     }
 
     private static void DrawLineOrArrow(SKCanvas canvas, LineAnnotation line)

@@ -81,6 +81,7 @@ public sealed class SkiaEditorCanvas : Control
 
     public SKColor ActiveColor { get; set; } = new(239, 68, 68);
     public float ActiveStrokeWidth { get; set; } = 3.5f;
+    public CursorKind ActiveCursorKind { get; set; } = CursorKind.Pointer;
     public bool HasSelection => (_selectionRect is { Width: >= 2, Height: >= 2 }) || (_selectionMask is { IsEmpty: false });
     public bool HasCursorAnnotation => _document?.Annotations.OfType<CursorAnnotation>().Any() == true;
     public bool HasSelectedCursor => _selectedCursorId is { } id && FindCursorById(id) is not null;
@@ -344,6 +345,24 @@ public sealed class SkiaEditorCanvas : Control
                 StrokeColor = ActiveColor,
                 StrokeWidth = ActiveStrokeWidth
             });
+            RefreshCanvas();
+            return;
+        }
+
+        if (ActiveTool == AnnotationTool.CursorStamp)
+        {
+            float scale = ActiveStrokeWidth <= 2.5f ? 1.25f : ActiveStrokeWidth <= 5f ? 1.85f : 2.6f;
+            var stamp = new CursorAnnotation
+            {
+                Position = skPt,
+                Kind = ActiveCursorKind,
+                Scale = scale,
+                StrokeColor = ActiveColor,
+                StrokeWidth = ActiveStrokeWidth
+            };
+            _document.AddAnnotation(stamp);
+            _selectedCursorId = stamp.Id;
+            SelectionChanged?.Invoke(this, EventArgs.Empty);
             RefreshCanvas();
             return;
         }

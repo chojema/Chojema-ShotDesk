@@ -16,8 +16,23 @@ public enum AnnotationTool
     Highlight,
     Blur,
     StepNumber,
+    CursorStamp,
     Crop,
     Eyedropper
+}
+
+public enum CursorKind
+{
+    Pointer,
+    Hand,
+    Move,
+    IBeam,
+    Crosshair,
+    ClickRing,
+    LeftClick,
+    DoubleClick,
+    RightClick,
+    WheelScroll
 }
 
 public abstract record AnnotationItem
@@ -111,6 +126,7 @@ public sealed record CursorAnnotation : AnnotationItem
 {
     public required SKPoint Position { get; init; }
     public float Scale { get; init; } = 1f;
+    public CursorKind Kind { get; init; } = CursorKind.Pointer;
 
     public override AnnotationItem Translate(float dx, float dy) =>
         this with { Position = new SKPoint(Position.X + dx, Position.Y + dy) };
@@ -118,6 +134,16 @@ public sealed record CursorAnnotation : AnnotationItem
     public override SKRect GetBounds()
     {
         float s = Math.Max(0.5f, Scale);
-        return SKRect.Create(Position.X - 2f * s, Position.Y - 2f * s, 18f * s, 25f * s);
+        return Kind switch
+        {
+            CursorKind.Move => SKRect.Create(Position.X - 13f * s, Position.Y - 13f * s, 26f * s, 26f * s),
+            CursorKind.IBeam => SKRect.Create(Position.X - 7f * s, Position.Y - 13f * s, 14f * s, 26f * s),
+            CursorKind.Crosshair => SKRect.Create(Position.X - 13f * s, Position.Y - 13f * s, 26f * s, 26f * s),
+            CursorKind.Hand => SKRect.Create(Position.X - 8f * s, Position.Y - 2f * s, 22f * s, 25f * s),
+            CursorKind.ClickRing => SKRect.Create(Position.X - 14f * s, Position.Y - 14f * s, 32f * s, 38f * s),
+            CursorKind.LeftClick or CursorKind.DoubleClick or CursorKind.RightClick or CursorKind.WheelScroll =>
+                SKRect.Create(Position.X - 16f * s, Position.Y - 18f * s, 34f * s, 36f * s),
+            _ => SKRect.Create(Position.X - 2f * s, Position.Y - 2f * s, 18f * s, 25f * s)
+        };
     }
 }

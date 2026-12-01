@@ -2,6 +2,17 @@
 
 [한국어](CHANGELOG.md)
 
+## [0.2.7] - 2026-12-01
+
+### Added
+
+- Added an **Insert UI Cursor** tool to the editor with **10 interface cursor and mouse action stamps**:
+  - 6 cursor shapes: Select Pointer, Hand Click, Move Cursor, Text Input (I-Beam), Crosshair, and Click Highlight
+  - 4 mouse action icons: Left Click (Single), Left Double-Click (`×2`), Right Click, and Mouse Wheel Scroll
+- Stamp size follows the stroke-width presets (S/M/L) and accent color follows the active color swatch. Inserted stamps remain editable (drag to move, press `Delete` to remove, Undo/Redo supported).
+
+This release ships macOS DMGs (Apple Silicon and Intel) first. Windows binaries will be added after building and verifying on Windows.
+
 ## [0.2.6] - 2026-12-01
 
 ### Changed
