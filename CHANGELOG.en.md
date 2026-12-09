@@ -2,6 +2,12 @@
 
 [한국어](CHANGELOG.md)
 
+## [0.2.9] - 2026-12-09
+
+### Added
+
+- Copy a saved image’s file name or full path from the editor toolbar.
+
 ## [0.2.8] - 2026-12-01
 
 ### Changed

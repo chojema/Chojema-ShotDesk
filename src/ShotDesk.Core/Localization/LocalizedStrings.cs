@@ -80,6 +80,8 @@ public sealed class LocalizedStrings
     public string ActionUndo => IsKorean ? "실행 취소" : "Undo";
     public string ActionRedo => IsKorean ? "다시 실행" : "Redo";
     public string ActionCopy => IsKorean ? "클립보드 복사" : "Copy";
+    public string ActionCopyFileName => IsKorean ? "파일 이름 복사" : "Copy File Name";
+    public string ActionCopyFilePath => IsKorean ? "경로 복사" : "Copy Path";
     public string ActionSave => IsKorean ? "저장" : "Save";
     public string ActionSaveAs => IsKorean ? "다른 이름으로 저장" : "Save As";
     public string ActionOpenFile => IsKorean ? "열기" : "Open";
@@ -147,6 +149,8 @@ public sealed class LocalizedStrings
     public string StatusBeautified => IsKorean ? "카드 배경과 그림자 효과를 적용했습니다." : "Applied card background & shadow.";
     public string StatusColorPicked => IsKorean ? "색상을 추출했습니다:" : "Picked color:";
     public string StatusCopied => IsKorean ? "클립보드에 복사되었습니다." : "Copied to clipboard.";
+    public string StatusCopyFailed => IsKorean ? "클립보드에 복사하지 못했습니다." : "Could not copy to the clipboard.";
+    public string StatusImageFileMissing => IsKorean ? "이미지 파일을 찾을 수 없습니다." : "The image file could not be found.";
     public string StatusSaved => IsKorean ? "저장되었습니다:" : "Saved:";
     public string StatusSaveFailed => IsKorean ? "저장하지 못했습니다." : "Could not save the image.";
     public string StatusPartialScrollCapture => IsKorean ? "스크롤 캡처가 일부만 완료되었습니다. 확인 후 복사하거나 저장하세요." : "Partial scrolling capture. Review it before copying or saving.";

@@ -49,8 +49,9 @@ public partial class EditorWindow : Window
     private readonly TextBlock _zoomText;
     private readonly Button _btnZoomFit;
     private readonly Button _btnZoomActual;
-    private readonly List<(byte[] PngBytes, string Label)> _history = new();
+    private readonly List<(byte[] PngBytes, string Label, string? FilePath)> _history = new();
     private readonly List<Button> _toolButtons = new();
+    private string? _imageFilePath;
     private bool _fitToWindow;
     private bool _allowCloseImmediately;
     private bool _isPromptingSave;
@@ -163,6 +164,8 @@ public partial class EditorWindow : Window
         this.FindControl<Button>("BtnOcr")!.Content = L.ActionOcr;
         this.FindControl<TextBlock>("HistoryLabel")!.Text = L.HistoryLabel;
         this.FindControl<Button>("BtnCopy")!.Content = L.ActionCopy;
+        this.FindControl<Button>("BtnCopyFileName")!.Content = L.ActionCopyFileName;
+        this.FindControl<Button>("BtnCopyFilePath")!.Content = L.ActionCopyFilePath;
         this.FindControl<Button>("BtnSave")!.Content = L.ActionSave;
         this.FindControl<TextBlock>("EmptyTitle")!.Text = L.EmptyTitle;
         this.FindControl<TextBlock>("EmptyHint")!.Text = L.EmptyHint(OperatingSystem.IsMacOS() ? "Cmd" : "Ctrl");
@@ -365,7 +368,8 @@ public partial class EditorWindow : Window
         bool markDirty = true,
         bool fromHistory = false,
         string? statusMessage = null,
-        IEnumerable<AnnotationItem>? initialAnnotations = null)
+        IEnumerable<AnnotationItem>? initialAnnotations = null,
+        string? filePath = null)
     {
         EditorDocument? pending = new EditorDocument(bitmap);
         try
@@ -377,12 +381,13 @@ public partial class EditorWindow : Window
                 foreach (var annotation in initialAnnotations)
                     pending.AddAnnotation(annotation);
             }
-            if (!fromHistory) AddToHistory(bitmap);
+            if (!fromHistory) AddToHistory(bitmap, filePath);
             if (markDirty) pending.MarkDirty();
             SetEmptyState(false);
             var document = pending;
             pending = null;
             _canvas.SetDocument(document);
+            SetImageFilePath(filePath);
             if (!fromHistory)
             {
                 _fitToWindow = true;
@@ -421,10 +426,11 @@ public partial class EditorWindow : Window
             var decoded = SKBitmap.Decode(path);
             if (decoded is null) continue;
 
-            if (await LoadBitmapAsync(decoded, markDirty: false))
+            string fullPath = Path.GetFullPath(path);
+            if (await LoadBitmapAsync(decoded, markDirty: false, filePath: fullPath))
             {
-                _statusText.Text = Path.GetFileName(path);
-                ToolTip.SetTip(_statusText, path);
+                _statusText.Text = Path.GetFileName(fullPath);
+                ToolTip.SetTip(_statusText, fullPath);
             }
             return;
         }
@@ -436,14 +442,14 @@ public partial class EditorWindow : Window
             await LoadFilesAsync(files.Select(file => file.Path.LocalPath));
     }
 
-    private void AddToHistory(SKBitmap bitmap)
+    private void AddToHistory(SKBitmap bitmap, string? filePath)
     {
         using var img = SKImage.FromBitmap(bitmap);
         using var data = img.Encode(SKEncodedImageFormat.Png, 90);
         if (data is null) return;
 
         string label = $"{DateTime.Now:HH:mm:ss} ({bitmap.Width}×{bitmap.Height})";
-        _history.Insert(0, (data.ToArray(), label));
+        _history.Insert(0, (data.ToArray(), label, filePath));
         if (_history.Count > 8)
             _history.RemoveAt(_history.Count - 1);
 
@@ -470,7 +476,7 @@ public partial class EditorWindow : Window
             {
                 var decoded = SKBitmap.Decode(bytes);
                 if (decoded is not null)
-                    await LoadBitmapAsync(decoded, markDirty: false, fromHistory: true);
+                    await LoadBitmapAsync(decoded, markDirty: false, fromHistory: true, filePath: entry.FilePath);
             };
             _historyPanel.Children.Add(btn);
         }
@@ -723,6 +729,33 @@ public partial class EditorWindow : Window
             _statusText.Text = LocalizedStrings.Current.StatusCopied;
     }
 
+    private void SetImageFilePath(string? path)
+    {
+        _imageFilePath = path;
+        bool canCopy = _clipboard is not null && File.Exists(path);
+        this.FindControl<Button>("BtnCopyFileName")!.IsVisible = canCopy;
+        this.FindControl<Button>("BtnCopyFilePath")!.IsVisible = canCopy;
+    }
+
+    private async void OnCopyFileNameClick(object? sender, RoutedEventArgs e) => await CopyFileReferenceAsync(fileNameOnly: true);
+
+    private async void OnCopyFilePathClick(object? sender, RoutedEventArgs e) => await CopyFileReferenceAsync(fileNameOnly: false);
+
+    private async Task CopyFileReferenceAsync(bool fileNameOnly)
+    {
+        if (_clipboard is null || _imageFilePath is not { } path) return;
+        var L = LocalizedStrings.Current;
+        if (!File.Exists(path))
+        {
+            SetImageFilePath(null);
+            _statusText.Text = L.StatusImageFileMissing;
+            return;
+        }
+
+        string text = fileNameOnly ? Path.GetFileName(path) : path;
+        _statusText.Text = await _clipboard.CopyTextAsync(text) ? L.StatusCopied : L.StatusCopyFailed;
+    }
+
     private async void OnSaveClick(object? sender, RoutedEventArgs e) => await SaveWithPickerAsync();
 
     private async void OnSaveAsClick(object? sender, RoutedEventArgs e) => await SaveWithPickerAsync();
@@ -787,6 +820,7 @@ public partial class EditorWindow : Window
         try
         {
             string savedPath = document.SaveToFile(path, format, _settings.JpegQuality, overwrite);
+            SetImageFilePath(savedPath);
             _statusText.Text = $"{LocalizedStrings.Current.StatusSaved} {savedPath}";
             return true;
         }

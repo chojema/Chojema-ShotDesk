@@ -10,10 +10,15 @@
         Background="#0B1220"
         DragDrop.AllowDrop="True">
   <Grid RowDefinitions="Auto,Auto,*,Auto,Auto">
-    <!-- Row 0: document actions. One primary action (Save); effects live in a menu so the row never wraps. -->
+    <!-- Row 0: document actions. Keep copy and save together when the left tools wrap. -->
     <Border Grid.Row="0" Background="#0F172A" BorderBrush="#1E293B" BorderThickness="0,0,0,1" Padding="10,7">
-      <DockPanel LastChildFill="False">
-        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="6">
+      <Grid ColumnDefinitions="*,Auto">
+        <WrapPanel Orientation="Horizontal">
+          <WrapPanel.Styles>
+            <Style Selector="WrapPanel > Button, WrapPanel > Border.vsep">
+              <Setter Property="Margin" Value="0,2,6,2" />
+            </Style>
+          </WrapPanel.Styles>
           <Button Name="BtnNewCapture" Classes="toolBtn" Click="OnNewCaptureClick" />
           <Button Name="BtnOpen" Classes="toolBtn" Click="OnOpenClick" />
           <Button Name="BtnPaste" Classes="toolBtn" Click="OnPasteClick" />
@@ -27,15 +32,17 @@
           <Border Classes="vsep" />
           <Button Name="BtnImageMenu" Classes="toolBtn" />
           <Button Name="BtnOcr" Classes="toolBtn" Click="OnOcrClick" />
-        </StackPanel>
-        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+        </WrapPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Top" Margin="0,2,0,0">
           <Button Name="BtnCopy" Classes="toolBtn" Click="OnCopyClick" />
+          <Button Name="BtnCopyFileName" Classes="toolBtn" Click="OnCopyFileNameClick" IsVisible="False" />
+          <Button Name="BtnCopyFilePath" Classes="toolBtn" Click="OnCopyFilePathClick" IsVisible="False" />
           <Button Name="BtnSave" Classes="primaryBtn" Click="OnSaveClick" />
           <Button Name="BtnMoreMenu" Classes="iconBtn">
             <Path Data="M5 12h.01 M12 12h.01 M19 12h.01" StrokeThickness="3" />
           </Button>
         </StackPanel>
-      </DockPanel>
+      </Grid>
     </Border>
 
     <!-- Row 1: drawing tools (left) and the active stroke/colour (right). -->
