@@ -2,6 +2,12 @@
 
 [한국어](CHANGELOG.md)
 
+## [0.2.11] - 2026-12-09
+
+### Changed
+
+- Copy File Name and Copy Path briefly show the copied text and a confirmation below the button. If copying fails, the same callout shows an error.
+
 ## [0.2.10] - 2026-12-09
 
 ### Changed

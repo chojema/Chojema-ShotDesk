@@ -42,6 +42,13 @@
             <Path Data="M5 12h.01 M12 12h.01 M19 12h.01" StrokeThickness="3" />
           </Button>
         </StackPanel>
+        <Popup Name="FileCopyFeedback" Placement="BottomEdgeAlignedRight" VerticalOffset="6"
+               TakesFocusFromNativeControl="False" IsHitTestVisible="False">
+          <Border Background="#1E293B" BorderBrush="#475569" BorderThickness="1" CornerRadius="6"
+                  Padding="10,8" MaxWidth="420" IsHitTestVisible="False">
+            <TextBlock Name="FileCopyFeedbackText" Foreground="#F1F5F9" FontSize="13" TextWrapping="Wrap" />
+          </Border>
+        </Popup>
       </Grid>
     </Border>
 
@@ -270,7 +277,7 @@
           <Button Name="BtnZoomActual" Classes="toolBtn" Padding="8,2" FontSize="11" Click="OnZoomActualClick" />
           <Button Name="BtnZoomFit" Classes="toolBtn" Padding="8,2" FontSize="11" Click="OnZoomFitClick" />
         </StackPanel>
-        <TextBlock Name="StatusText" Foreground="#94A3B8" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+        <TextBlock Name="StatusText" AutomationProperties.LiveSetting="Polite" Foreground="#94A3B8" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
       </DockPanel>
     </Border>
   </Grid>

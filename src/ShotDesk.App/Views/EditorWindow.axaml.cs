@@ -1,10 +1,12 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using SkiaSharp;
 using ShotDesk.App.Controls;
 using ShotDesk.Core.Editor;
@@ -26,6 +28,9 @@ public partial class EditorWindow : Window
     private readonly Action? _onOpenSettings;
     private readonly SkiaEditorCanvas _canvas;
     private readonly TextBlock _statusText;
+    private readonly Popup _fileCopyFeedback;
+    private readonly TextBlock _fileCopyFeedbackText;
+    private IDisposable? _fileCopyFeedbackTimer;
     private readonly TextBlock _dimensionsText;
     private readonly Button _btnEraseTransparent;
     private readonly Button _btnFillColor;
@@ -96,6 +101,8 @@ public partial class EditorWindow : Window
 
         _canvas = this.FindControl<SkiaEditorCanvas>("EditorCanvas")!;
         _statusText = this.FindControl<TextBlock>("StatusText")!;
+        _fileCopyFeedback = this.FindControl<Popup>("FileCopyFeedback")!;
+        _fileCopyFeedbackText = this.FindControl<TextBlock>("FileCopyFeedbackText")!;
         _dimensionsText = this.FindControl<TextBlock>("DimensionsText")!;
         _btnEraseTransparent = this.FindControl<Button>("BtnEraseTransparent")!;
         _btnFillColor = this.FindControl<Button>("BtnFillColor")!;
@@ -732,6 +739,7 @@ public partial class EditorWindow : Window
 
     private void SetImageFilePath(string? path)
     {
+        CloseFileCopyFeedback();
         _imageFilePath = path;
         bool canCopy = _clipboard is not null && File.Exists(path);
         string? hint = canCopy ? null : LocalizedStrings.Current.HintSaveToCopyFile;
@@ -744,23 +752,54 @@ public partial class EditorWindow : Window
         }
     }
 
-    private async void OnCopyFileNameClick(object? sender, RoutedEventArgs e) => await CopyFileReferenceAsync(fileNameOnly: true);
+    private async void OnCopyFileNameClick(object? sender, RoutedEventArgs e) =>
+        await CopyFileReferenceAsync((Button)sender!, fileNameOnly: true);
 
-    private async void OnCopyFilePathClick(object? sender, RoutedEventArgs e) => await CopyFileReferenceAsync(fileNameOnly: false);
+    private async void OnCopyFilePathClick(object? sender, RoutedEventArgs e) =>
+        await CopyFileReferenceAsync((Button)sender!, fileNameOnly: false);
 
-    private async Task CopyFileReferenceAsync(bool fileNameOnly)
+    private async Task CopyFileReferenceAsync(Button button, bool fileNameOnly)
     {
         if (_clipboard is null || _imageFilePath is not { } path) return;
         var L = LocalizedStrings.Current;
         if (!File.Exists(path))
         {
             SetImageFilePath(null);
-            _statusText.Text = L.StatusImageFileMissing;
+            ShowFileCopyFeedback(button, L.StatusImageFileMissing);
             return;
         }
 
         string text = fileNameOnly ? Path.GetFileName(path) : path;
-        _statusText.Text = await _clipboard.CopyTextAsync(text) ? L.StatusCopied : L.StatusCopyFailed;
+        bool copied;
+        try
+        {
+            copied = await _clipboard.CopyTextAsync(text);
+        }
+        catch (Exception ex) when (ex is IOException or System.ComponentModel.Win32Exception)
+        {
+            copied = false;
+        }
+
+        if (_isClosed || _imageFilePath != path) return;
+        ShowFileCopyFeedback(button, copied ? L.StatusCopied : L.StatusCopyFailed, copied ? text : null);
+    }
+
+    private void ShowFileCopyFeedback(Button button, string status, string? copiedValue = null)
+    {
+        CloseFileCopyFeedback();
+        _fileCopyFeedbackText.Text = copiedValue is null ? status : $"{status}\n{copiedValue}";
+        _statusText.Text = copiedValue is null ? status : $"{status} {copiedValue}";
+        _fileCopyFeedback.PlacementTarget = button;
+        _fileCopyFeedback.IsOpen = true;
+        _fileCopyFeedbackTimer = DispatcherTimer.RunOnce(CloseFileCopyFeedback, TimeSpan.FromSeconds(4));
+    }
+
+    private void CloseFileCopyFeedback()
+    {
+        _fileCopyFeedbackTimer?.Dispose();
+        _fileCopyFeedbackTimer = null;
+        _fileCopyFeedback.IsOpen = false;
+        _fileCopyFeedbackText.Text = null;
     }
 
     private async void OnSaveClick(object? sender, RoutedEventArgs e) => await SaveWithPickerAsync();
@@ -1102,6 +1141,7 @@ public partial class EditorWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         _isClosed = true;
+        CloseFileCopyFeedback();
         base.OnClosed(e);
         _history.Clear();
         _historyPanel.Children.Clear();
