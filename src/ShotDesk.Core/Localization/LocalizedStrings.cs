@@ -82,6 +82,7 @@ public sealed class LocalizedStrings
     public string ActionCopy => IsKorean ? "클립보드 복사" : "Copy";
     public string ActionCopyFileName => IsKorean ? "파일 이름 복사" : "Copy File Name";
     public string ActionCopyFilePath => IsKorean ? "경로 복사" : "Copy Path";
+    public string HintSaveToCopyFile => IsKorean ? "이미지를 저장하면 사용할 수 있습니다." : "Save the image to use this command.";
     public string ActionSave => IsKorean ? "저장" : "Save";
     public string ActionSaveAs => IsKorean ? "다른 이름으로 저장" : "Save As";
     public string ActionOpenFile => IsKorean ? "열기" : "Open";

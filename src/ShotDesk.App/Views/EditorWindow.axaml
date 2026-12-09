@@ -35,8 +35,8 @@
         </WrapPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Top" Margin="0,2,0,0">
           <Button Name="BtnCopy" Classes="toolBtn" Click="OnCopyClick" />
-          <Button Name="BtnCopyFileName" Classes="toolBtn" Click="OnCopyFileNameClick" IsVisible="False" />
-          <Button Name="BtnCopyFilePath" Classes="toolBtn" Click="OnCopyFilePathClick" IsVisible="False" />
+          <Button Name="BtnCopyFileName" Classes="toolBtn" Click="OnCopyFileNameClick" IsEnabled="False" ToolTip.ShowOnDisabled="True" />
+          <Button Name="BtnCopyFilePath" Classes="toolBtn" Click="OnCopyFilePathClick" IsEnabled="False" ToolTip.ShowOnDisabled="True" />
           <Button Name="BtnSave" Classes="primaryBtn" Click="OnSaveClick" />
           <Button Name="BtnMoreMenu" Classes="iconBtn">
             <Path Data="M5 12h.01 M12 12h.01 M19 12h.01" StrokeThickness="3" />

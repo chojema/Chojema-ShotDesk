@@ -2,6 +2,12 @@
 
 [한국어](CHANGELOG.md)
 
+## [0.2.10] - 2026-12-09
+
+### Changed
+
+- The editor always shows Copy File Name and Copy Path. They stay disabled with a save hint until you save the image or open an existing file.
+
 ## [0.2.9] - 2026-12-09
 
 ### Added

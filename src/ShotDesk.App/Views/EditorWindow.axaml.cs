@@ -146,6 +146,7 @@ public partial class EditorWindow : Window
             _statusText.Text = $"{LocalizedStrings.Current.StatusColorPicked} #{c.Red:X2}{c.Green:X2}{c.Blue:X2}";
 
         ApplyLocalization();
+        SetImageFilePath(null);
         LoadPlaceholderIfEmpty();
     }
 
@@ -733,8 +734,14 @@ public partial class EditorWindow : Window
     {
         _imageFilePath = path;
         bool canCopy = _clipboard is not null && File.Exists(path);
-        this.FindControl<Button>("BtnCopyFileName")!.IsVisible = canCopy;
-        this.FindControl<Button>("BtnCopyFilePath")!.IsVisible = canCopy;
+        string? hint = canCopy ? null : LocalizedStrings.Current.HintSaveToCopyFile;
+        foreach (string buttonName in new[] { "BtnCopyFileName", "BtnCopyFilePath" })
+        {
+            var button = this.FindControl<Button>(buttonName)!;
+            button.IsEnabled = canCopy;
+            ToolTip.SetTip(button, hint);
+            AutomationProperties.SetHelpText(button, hint ?? string.Empty);
+        }
     }
 
     private async void OnCopyFileNameClick(object? sender, RoutedEventArgs e) => await CopyFileReferenceAsync(fileNameOnly: true);
