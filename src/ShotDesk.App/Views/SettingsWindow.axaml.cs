@@ -7,6 +7,7 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Platform.Storage;
 using ShotDesk.Core.Localization;
 using ShotDesk.Core.Settings;
+using ShotDesk.Core.Updates;
 
 namespace ShotDesk.App.Views;
 
@@ -36,6 +37,12 @@ public partial class SettingsWindow : Window
     private readonly TextBox _hkOcrBox;
     private readonly Button[] _navButtons;
     private readonly StackPanel[] _panels;
+    private readonly TextBlock _updateStatusText;
+    private readonly Button _checkUpdateBtn;
+    private readonly Button _installUpdateBtn;
+    private readonly CancellationTokenSource _updateCancellation = new();
+    private readonly Version _currentVersion = Assembly.GetExecutingAssembly().GetName().Version ?? new Version(0, 1, 1);
+    private UpdateRelease? _availableUpdate;
 
     public bool WasSaved { get; private set; }
 
@@ -137,9 +144,13 @@ public partial class SettingsWindow : Window
             box.AddHandler(KeyUpEvent, OnHotkeyKey, RoutingStrategies.Tunnel);
         }
 
-        var ver = Assembly.GetExecutingAssembly().GetName().Version;
-        string verStr = ver is not null ? $"v{ver.Major}.{ver.Minor}.{ver.Build}" : "v0.1.1";
-        this.FindControl<TextBlock>("VersionText")!.Text = verStr;
+        this.FindControl<TextBlock>("VersionText")!.Text = $"v{_currentVersion.ToString(3)}";
+
+        _updateStatusText = this.FindControl<TextBlock>("UpdateStatusText")!;
+        _checkUpdateBtn = this.FindControl<Button>("CheckUpdateBtn")!;
+        _installUpdateBtn = this.FindControl<Button>("InstallUpdateBtn")!;
+        _updateStatusText.Text = L.UpdateIdle;
+        _checkUpdateBtn.Content = L.ActionCheckUpdate;
 
         this.FindControl<Button>("GithubLinkBtn")!.Content = $"GitHub  —  {GithubRepoUrl}";
         this.FindControl<Button>("AppParkLinkBtn")!.Content = $"Chojema App Park  —  {AppParkUrl}";
@@ -225,6 +236,70 @@ public partial class SettingsWindow : Window
 
     private void OnOpenGithubClick(object? sender, RoutedEventArgs e) => OpenUrl(GithubRepoUrl);
     private void OnOpenAppParkClick(object? sender, RoutedEventArgs e) => OpenUrl(AppParkUrl);
+
+    private async void OnCheckUpdateClick(object? sender, RoutedEventArgs e)
+    {
+        var L = LocalizedStrings.Current;
+        _checkUpdateBtn.IsEnabled = false;
+        _installUpdateBtn.IsVisible = false;
+        _updateStatusText.Text = L.UpdateChecking;
+        try
+        {
+            _availableUpdate = await UpdateService.CheckAsync(_currentVersion, _updateCancellation.Token);
+            string version = _availableUpdate?.Version.ToString() ?? string.Empty;
+            _updateStatusText.Text = _availableUpdate switch
+            {
+                null => L.UpdateLatest,
+                { Asset: null } => L.UpdateNoPackage(version),
+                _ => L.UpdateAvailable(version)
+            };
+            _installUpdateBtn.Content = L.ActionInstallUpdate(version);
+            _installUpdateBtn.IsVisible = _availableUpdate?.Asset is not null;
+        }
+        catch
+        {
+            _updateStatusText.Text = L.UpdateCheckFailed;
+        }
+        finally
+        {
+            _checkUpdateBtn.IsEnabled = true;
+        }
+    }
+
+    private async void OnInstallUpdateClick(object? sender, RoutedEventArgs e)
+    {
+        if (_availableUpdate?.Asset is not { } asset) return;
+        var L = LocalizedStrings.Current;
+        _checkUpdateBtn.IsEnabled = false;
+        _installUpdateBtn.IsEnabled = false;
+        _updateStatusText.Text = L.UpdateDownloading(0);
+        try
+        {
+            var progress = new Progress<int>(percent =>
+            {
+                if (!_installUpdateBtn.IsEnabled) _updateStatusText.Text = L.UpdateDownloading(percent);
+            });
+            string path = await UpdateService.DownloadAsync(asset, progress, _updateCancellation.Token);
+            _updateCancellation.Token.ThrowIfCancellationRequested();
+            using var process = Process.Start(new ProcessStartInfo { FileName = path, UseShellExecute = true });
+            _updateStatusText.Text = OperatingSystem.IsMacOS() ? L.UpdateOpenedMac : L.UpdateOpenedWindows;
+        }
+        catch
+        {
+            _updateStatusText.Text = L.UpdateInstallFailed;
+        }
+        finally
+        {
+            _checkUpdateBtn.IsEnabled = true;
+            _installUpdateBtn.IsEnabled = true;
+        }
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _updateCancellation.Cancel();
+        base.OnClosed(e);
+    }
 
     private static void OpenUrl(string url)
     {

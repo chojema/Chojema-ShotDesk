@@ -184,6 +184,17 @@
 
             <Border Classes="card">
               <StackPanel Spacing="10">
+                <TextBlock Name="UpdateStatusText" Foreground="#CBD5E1" FontSize="13" TextWrapping="Wrap"
+                           AutomationProperties.LiveSetting="Polite" />
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <Button Name="CheckUpdateBtn" Classes="toolBtn" Click="OnCheckUpdateClick" />
+                  <Button Name="InstallUpdateBtn" Classes="primaryBtn" IsVisible="False" Click="OnInstallUpdateClick" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+
+            <Border Classes="card">
+              <StackPanel Spacing="10">
                 <Button Name="GithubLinkBtn" Classes="linkBtn" Click="OnOpenGithubClick" />
                 <Button Name="AppParkLinkBtn" Classes="linkBtn" Click="OnOpenAppParkClick" />
               </StackPanel>

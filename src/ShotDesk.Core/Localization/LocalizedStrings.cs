@@ -39,7 +39,19 @@ public sealed class LocalizedStrings
     public string SettingsTabGeneral => IsKorean ? "일반" : "General";
     public string SettingsTabCapture => IsKorean ? "캡처 · 위젯" : "Capture & Widget";
     public string SettingsTabHotkeys => IsKorean ? "단축키" : "Hotkeys";
-    public string SettingsTabAbout => IsKorean ? "정보" : "About";
+    public string SettingsTabAbout => IsKorean ? "정보 · 업데이트" : "About & Updates";
+    public string ActionCheckUpdate => IsKorean ? "업데이트 확인" : "Check for Updates";
+    public string ActionInstallUpdate(string version) => IsKorean ? $"v{version} 업데이트" : $"Update to v{version}";
+    public string UpdateIdle => IsKorean ? "새 버전이 있는지 확인할 수 있습니다." : "Check whether a new version is available.";
+    public string UpdateChecking => IsKorean ? "업데이트를 확인하는 중..." : "Checking for updates...";
+    public string UpdateLatest => IsKorean ? "최신 버전을 사용하고 있습니다." : "You are using the latest version.";
+    public string UpdateAvailable(string version) => IsKorean ? $"새 버전 v{version}을 사용할 수 있습니다." : $"Version {version} is available.";
+    public string UpdateNoPackage(string version) => IsKorean ? $"새 버전 v{version}이 있지만 이 시스템용 설치 파일이 아직 없습니다." : $"Version {version} is out, but there is no installer for this system yet.";
+    public string UpdateCheckFailed => IsKorean ? "업데이트를 확인하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요." : "Could not check for updates. Check your internet connection and try again.";
+    public string UpdateDownloading(int percent) => IsKorean ? $"설치 파일을 받는 중... {percent}%" : $"Downloading the installer... {percent}%";
+    public string UpdateOpenedMac => IsKorean ? "설치 파일을 열었습니다. ShotDesk를 종료한 뒤 앱을 Applications 폴더로 끌어 놓고 다시 실행해 주세요." : "The installer is open. Quit ShotDesk, drag the app to the Applications folder, then open it again.";
+    public string UpdateOpenedWindows => IsKorean ? "설치 창을 열었습니다. 편집 중인 이미지를 저장하고 편집기를 닫은 뒤 설치를 진행해 주세요." : "The installer is open. Save your work and close the editor before you install.";
+    public string UpdateInstallFailed => IsKorean ? "설치 파일을 받거나 열지 못했습니다. 다시 시도하거나 GitHub에서 받아 주세요." : "Could not download or open the installer. Try again, or download it from GitHub.";
 
     public string WidgetFull => IsKorean ? "전체" : "Full";
     public string WidgetWindow => IsKorean ? "창" : "Window";

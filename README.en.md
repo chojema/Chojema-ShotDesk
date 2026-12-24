@@ -34,7 +34,7 @@
   - Canvas Navigation: `Ctrl + Mouse Wheel` (`Cmd + Wheel` on macOS) zoom, `Ctrl+0` / `Ctrl++` / `Ctrl+-` shortcuts, status-bar `100%` / `Fit` view modes, and canvas panning via `Pan` tool, `Space + Drag`, or `Middle Mouse Drag`.
   - Recent captures history strip and pixel-level Undo/Redo (`Ctrl+Z` / `Ctrl+Y`).
 - **Optional Floating Widget (Windows)**: Toggleable from the tray menu with horizontal/vertical/square layouts, capture delay selector (None / 3s / 5s / 10s), draggable position persistence, and automatic hiding during fullscreen apps.
-- **Bilingual UI & GUI Settings**: Supports Korean and English with launch-at-login toggle, folder picker, format selection (PNG/JPEG/WebP), and customizable hotkeys.
+- **Bilingual UI & GUI Settings**: Supports Korean and English with launch-at-login toggle, folder picker, format selection (PNG/JPEG/WebP), and customizable hotkeys. `About & Updates` checks for a new version, then downloads and opens its installer.
 
 ## Default Shortcuts
 

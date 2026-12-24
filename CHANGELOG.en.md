@@ -2,6 +2,12 @@
 
 [한국어](CHANGELOG.md)
 
+## [0.2.13] - 2026-12-24
+
+### Added
+
+- Check for new versions in `About & Updates` in Settings. If one is available, ShotDesk downloads the installer for your system, verifies its SHA-256, and opens it.
+
 ## [0.2.12] - 2026-12-24
 
 ### Changed
