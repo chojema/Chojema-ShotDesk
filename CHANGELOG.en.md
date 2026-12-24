@@ -2,6 +2,13 @@
 
 [한국어](CHANGELOG.md)
 
+## [0.2.12] - 2026-12-24
+
+### Changed
+
+- After the first save, Save and `Ctrl/Cmd+S` no longer ask for a location. Edits are saved to the same file, and if nothing has changed, only the saved status is shown.
+- Use `Save As` to change the name or location. The save dialog still opens for the first save of an opened file, or when the saved file no longer exists.
+
 ## [0.2.11] - 2026-12-09
 
 ### Changed

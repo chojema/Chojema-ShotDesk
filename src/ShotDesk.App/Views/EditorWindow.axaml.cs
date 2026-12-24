@@ -57,6 +57,7 @@ public partial class EditorWindow : Window
     private readonly List<(byte[] PngBytes, string Label, string? FilePath)> _history = new();
     private readonly List<Button> _toolButtons = new();
     private string? _imageFilePath;
+    private string? _saveTargetPath;
     private bool _fitToWindow;
     private bool _allowCloseImmediately;
     private bool _isPromptingSave;
@@ -396,6 +397,8 @@ public partial class EditorWindow : Window
             pending = null;
             _canvas.SetDocument(document);
             SetImageFilePath(filePath);
+            // Opened files stay unset so the first save asks before touching the original.
+            _saveTargetPath = null;
             if (!fromHistory)
             {
                 _fitToWindow = true;
@@ -802,9 +805,19 @@ public partial class EditorWindow : Window
         _fileCopyFeedbackText.Text = null;
     }
 
-    private async void OnSaveClick(object? sender, RoutedEventArgs e) => await SaveWithPickerAsync();
+    private async void OnSaveClick(object? sender, RoutedEventArgs e) => await SaveAsync();
 
     private async void OnSaveAsClick(object? sender, RoutedEventArgs e) => await SaveWithPickerAsync();
+
+    private async Task<bool> SaveAsync()
+    {
+        if (_canvas.Document is not { } document) return false;
+        if (_saveTargetPath is not { } path || !File.Exists(path)) return await SaveWithPickerAsync();
+        if (document.IsDirty) return TrySave(document, path);
+
+        _statusText.Text = $"{LocalizedStrings.Current.StatusSaved} {path}";
+        return true;
+    }
 
     private async Task<bool> SaveWithPickerAsync()
     {
@@ -851,22 +864,22 @@ public partial class EditorWindow : Window
         });
 
         if (file is null || !ReferenceEquals(_canvas.Document, document)) return false;
-        var path = file.Path.LocalPath;
-        var skFmt = path.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".jpeg", StringComparison.OrdinalIgnoreCase)
+        return TrySave(document, file.Path.LocalPath);
+    }
+
+    private bool TrySave(EditorDocument document, string path)
+    {
+        var format = path.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase) || path.EndsWith(".jpeg", StringComparison.OrdinalIgnoreCase)
             ? SKEncodedImageFormat.Jpeg
             : path.EndsWith(".webp", StringComparison.OrdinalIgnoreCase)
                 ? SKEncodedImageFormat.Webp
                 : SKEncodedImageFormat.Png;
 
-        return TrySave(document, path, skFmt, overwrite: true);
-    }
-
-    private bool TrySave(EditorDocument document, string path, SKEncodedImageFormat format, bool overwrite)
-    {
         try
         {
-            string savedPath = document.SaveToFile(path, format, _settings.JpegQuality, overwrite);
+            string savedPath = document.SaveToFile(path, format, _settings.JpegQuality);
             SetImageFilePath(savedPath);
+            _saveTargetPath = savedPath;
             _statusText.Text = $"{LocalizedStrings.Current.StatusSaved} {savedPath}";
             return true;
         }
@@ -1130,7 +1143,7 @@ public partial class EditorWindow : Window
             var dlg = new ConfirmSaveWindow();
             var choice = await dlg.ShowDialog<SavePromptChoice>(this);
             return !_isClosed && (choice == SavePromptChoice.DontSave ||
-                (choice == SavePromptChoice.Save && await SaveWithPickerAsync()));
+                (choice == SavePromptChoice.Save && await SaveAsync()));
         }
         finally
         {
