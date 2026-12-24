@@ -2,6 +2,12 @@
 
 [한국어](CHANGELOG.md)
 
+## [0.2.14] - 2026-12-24
+
+### Changed
+
+- Settings tabs now have shorter names: `Capture` and `About`. Update checks are in `About`.
+
 ## [0.2.13] - 2026-12-24
 
 ### Added

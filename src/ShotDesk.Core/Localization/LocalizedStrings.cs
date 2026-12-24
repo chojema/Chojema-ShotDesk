@@ -37,9 +37,9 @@ public sealed class LocalizedStrings
     public string TrayExit => IsKorean ? "종료" : "Exit";
 
     public string SettingsTabGeneral => IsKorean ? "일반" : "General";
-    public string SettingsTabCapture => IsKorean ? "캡처 · 위젯" : "Capture & Widget";
+    public string SettingsTabCapture => IsKorean ? "캡처" : "Capture";
     public string SettingsTabHotkeys => IsKorean ? "단축키" : "Hotkeys";
-    public string SettingsTabAbout => IsKorean ? "정보 · 업데이트" : "About & Updates";
+    public string SettingsTabAbout => IsKorean ? "정보" : "About";
     public string ActionCheckUpdate => IsKorean ? "업데이트 확인" : "Check for Updates";
     public string ActionInstallUpdate(string version) => IsKorean ? $"v{version} 업데이트" : $"Update to v{version}";
     public string UpdateIdle => IsKorean ? "새 버전이 있는지 확인할 수 있습니다." : "Check whether a new version is available.";
