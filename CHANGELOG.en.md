@@ -2,6 +2,13 @@
 
 [한국어](CHANGELOG.md)
 
+## [0.2.15] - 2026-12-24
+
+### Fixed
+
+- When updating, the Windows installer now suggests the existing installation folder. Previously, it always suggested the default location, even if the app was installed elsewhere.
+- Selecting the existing installation folder with Browse in the Windows installer no longer adds the folder name a second time.
+
 ## [0.2.14] - 2026-12-24
 
 ### Changed
